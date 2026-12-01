@@ -19,8 +19,8 @@ return new class extends Migration
                 ->cascadeOnDelete();
 
             // Current GPS Location
-            $table->decimal('latitude', 10, 7);
-            $table->decimal('longitude', 10, 7);
+            $table->decimal('latitude', 10, 8)->nullable();
+            $table->decimal('longitude', 11, 8)->nullable();
 
             // Rider availability
             $table->enum('status', [

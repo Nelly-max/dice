@@ -22,6 +22,22 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Every migrations folder runs on its own database and is recorded in that database's
+        // own `migrations` table (App\Support\MigrationFolders). Running a folder without its
+        // --database would record it in the default database, so it is stopped here.
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\MigrationStarted::class, function ($event) {
+            $file = (new \ReflectionObject($event->migration))->getFileName();
+            $expected = \App\Support\MigrationFolders::connectionForFile($file ?: null);
+            $current = \Illuminate\Support\Facades\DB::getDefaultConnection();
+
+            if ($expected && $current !== $expected && !\App\Support\MigrationFolders::sameDatabase($current, $expected)) {
+                throw new \RuntimeException(
+                    basename((string) $file) . " belongs to the '$expected' database. Run: php artisan migrate:all --only=$expected"
+                    . " (or php artisan migrate --database=$expected --path=" . str_replace('\\', '/', dirname(str_replace(base_path() . DIRECTORY_SEPARATOR, '', (string) $file))) . ')'
+                );
+            }
+        });
+
         // Real client IP behind a proxy/tunnel (used by the M-Pesa callback IP check)
         if ($proxies = trim((string) config('mpesa_security.trusted_proxies', ''))) {
             \Illuminate\Http\Middleware\TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
