@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->validateCsrfTokens(except: [
+            'pay/hook/*',   // M-Pesa callbacks (routes/web.php)
             'payment/mpesa/callback',
             'payment/mpesa/c2b/validation',
             'payment/mpesa/c2b/confirmation',

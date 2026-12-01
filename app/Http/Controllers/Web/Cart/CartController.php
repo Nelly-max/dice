@@ -666,6 +666,17 @@ protected ShipmentService $shipmentService;
             ], 422);
         }
 
+        // Liquor Hub: the shop must hold a liquor licence Smart Market verified that hasn't expired
+        if ($typeKey === 'liquor_inventory' && !$rangeCheck->canSellOnline($businessAccount)) {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'code'    => 'shop_unavailable',
+                'message' => 'This shop can\'t take online orders right now. Please choose another shop.',
+            ], 422);
+        }
+
         /*
         |--------------------------------------------------------------------------
         | Check Existing Cart Shop

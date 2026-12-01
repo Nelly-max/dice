@@ -113,7 +113,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!data.complete || data.fee === null || data.fee === undefined) {
             // why, per shop (CheckoutController@calculateDistance): shop_location_missing,
             // shop_not_found, google_refused (+ Google's own message), google_unreachable, no_route
-            (data.problems || []).forEach(p => console.warn("Delivery distance:", p.shop || p.account, p.reason, p.google || ""));
+            (data.problems || []).forEach(p => {
+                const g = p.google || {};
+                // Google's answer written out (no need to expand the object in the console)
+                const why = [g.http && "HTTP " + g.http, g.status, g.reason, g.message].filter(Boolean).join(" · ");
+                console.warn(`Delivery distance: ${p.shop || p.account} → ${p.reason}${why ? " — " + why : ""}`);
+            });
             throw new Error("Road distance unavailable for a shop: " + (data.problems || []).map(p => p.reason).join(", "));
         }
 

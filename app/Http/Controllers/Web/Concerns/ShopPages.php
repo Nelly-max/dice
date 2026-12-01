@@ -28,6 +28,46 @@ trait ShopPages
      * A restricted catalogue() query for GROUP BY counts: its select list is replaced, so the
      * bindings of restrict()'s "distance AS distance_meters" column have to go too.
      */
+    /**
+     * The item page when the buyer can't order this item (ViewItem found nothing for them),
+     * typically: they opened it without a location, then set one the shop is too far from.
+     *
+     *  - a shop with a premium listing that they can order from has the same product (same
+     *    size first, then the nearest): go to it there, with a short note
+     *  - otherwise: back to the shop's home page, with a short note
+     */
+    protected function itemElsewhere($inventoryId, array $context)
+    {
+        $meta = ShopCatalog::meta($this->shopKey());
+        $base = \Illuminate\Support\Facades\DB::connection($meta['connection'])
+            ->table('retail_inventory')->where('id', $inventoryId)->first(['product_id', 'item_id']);
+
+        if ($base && ($context['shop'] || $context['location'])) {
+            try {
+                $alt = $this->shops->alternative((int) $base->product_id, (int) $base->item_id, $context);
+            } catch (\Throwable $e) {
+                report($e);
+                $alt = null;
+            }
+            if ($alt) {
+                $sameSize = (int) $alt->item_id === (int) $base->item_id;
+                $why = $context['shop'] ? 'the shop your cart is from' : 'a shop that delivers to you';
+
+                return redirect()->route($meta['item'], $alt->id)->with('info',
+                    ($sameSize ? 'This item is' : 'This item, in another size, is') . " available from {$alt->business_name}, {$why}.");
+            }
+        }
+
+        $why = match (true) {
+            !$base => 'That item is no longer available.',
+            (bool) $context['shop'] => 'That item isn’t available from the shop your cart is from.',
+            (bool) $context['location'] => 'That item isn’t available from shops that deliver to your location. Here’s what is.',
+            default => 'That item is no longer available.',
+        };
+
+        return redirect()->route($meta['route'] . '.home')->with('info', $why);
+    }
+
     private function groupable(array $context)
     {
         $query = $this->shops->restrict($this->shops->catalogue(), $context)->reorder();

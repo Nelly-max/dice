@@ -136,6 +136,10 @@ class StatusController extends Controller
             Log::info('M-Pesa transaction updated from STK query.', [
                 'transaction_id' => $transaction->id,
                 'status' => $transaction->payment_status,
+                // Safaricom's answer, e.g. 1032 cancelled by the customer, 1037 no answer from the phone,
+                // 1 not enough balance, 2001 wrong PIN
+                'result_code' => $result['code'],
+                'result_desc' => $result['desc'],
             ]);
 
             if ($paid) {

@@ -121,7 +121,7 @@
                 <h2>{{ $outOfRange ? 'No water shops near you yet' : 'No water here yet' }}</h2>
                 <p>{{ $outOfRange ? 'No open water shop delivers to this location yet. Try a different delivery location.' : 'Water shops near you will appear here soon.' }}</p>
                 @if ($outOfRange)
-                    <button type="button" class="hm-btn" onclick="showModal('mapModal')">Change location</button>
+                    <button type="button" class="hm-btn" onclick="showModal('mapModal')"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Change location</button>
                 @endif
             </div>
         @endif

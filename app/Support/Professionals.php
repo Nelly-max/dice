@@ -109,7 +109,8 @@ class Professionals
     /** the public page, with ?via= so a booking says where it came from */
     public static function publicUrl(string $account, ?string $via = null): string
     {
-        return route('pros.show', array_filter(['account' => $account, 'via' => $via]));
+        return rtrim((string) config('app.public_url', 'https://smartmarket.co.ke'), '/')
+            . route('pros.show', array_filter(['account' => $account, 'via' => $via]), false);
     }
 
     /** hub.sub_divisions id => name */

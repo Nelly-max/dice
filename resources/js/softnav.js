@@ -111,6 +111,16 @@ function teardown() {
     state.intervals.clear();
 }
 
+/**
+ * The rider's floating "expand the delivery map" button (toast/openDeliveryMap) comes with every
+ * page. When the new page's button is the same as the one on screen, keep the one on screen so it
+ * doesn't flash in again on every page; a changed one (new stage, delivery done) replaces it.
+ */
+function keepFab(old) {
+    const now = document.getElementById('activeDeliveryToast');
+    if (old && now && old.innerHTML.trim() === now.innerHTML.trim() && old.className === now.className) now.replaceWith(old);
+}
+
 async function swap(doc, final, { push, scroll }) {
     const dropOld = await syncStyles(doc);
     teardown();
@@ -125,8 +135,10 @@ async function swap(doc, final, { push, scroll }) {
     for (const a of [...doc.body.attributes]) if (a.name.startsWith('data-')) document.body.setAttribute(a.name, a.value);
     document.body.style.overflow = '';
 
+    const fab = document.getElementById('activeDeliveryToast');   // rider's "expand the map" button
     const fresh = [...doc.body.childNodes].filter((n) => n.nodeName !== 'SCRIPT').map((n) => document.importNode(n, true));
     document.body.replaceChildren(...fresh);
+    keepFab(fab);
     dropOld();
 
     // classic external scripts that are not loaded yet (e.g. Google Maps)

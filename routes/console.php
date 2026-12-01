@@ -14,3 +14,6 @@ Artisan::command('inspire', function () {
 Schedule::command('app:purge-expired-items')->daily();
 
 Schedule::command('reservation:purge-expired-reservation')->everyMinute();
+
+// rebuild public/sitemap.xml + public/sitemaps/*.xml for Google Search Console (App\Console\Commands\GenerateSitemap)
+Schedule::command('sitemap:generate')->dailyAt('02:20');

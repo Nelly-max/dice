@@ -273,7 +273,11 @@ function initPaymentPage() {
             poll(true);
 
         } catch (error) {
-            setTrack('error', 'The prompt was not sent', error.message);
+            // fetch() itself failed (offline, server down, blocked address): no response at all
+            if (error instanceof TypeError) console.error('STK push request did not reach the server:', stkUrl, error);
+            setTrack('error', 'The prompt was not sent', error instanceof TypeError
+                ? 'We couldn\'t reach Smart Market. Check your connection and try again.'
+                : error.message);
             setStage('sent', true);
             actions.hidden = false;
         } finally {

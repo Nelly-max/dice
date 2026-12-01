@@ -40,6 +40,12 @@ use App\Models\Customer\Cart;
     |--------------------------------------------------------------------------
     */
 
+    // Sitemaps for Google Search Console: submit /sitemap.xml (it lists the others).
+    Route::get('/sitemap.xml', [\App\Http\Controllers\Web\SitemapController::class, 'index'])
+        ->name('sitemap');
+    Route::get('/sitemaps/{name}.xml', [\App\Http\Controllers\Web\SitemapController::class, 'show'])
+        ->where('name', '[a-z-]+')->name('sitemap.show');
+
     Route::get('/', [SubdivisionsController::class, 'index'])
         ->name('home');
 
@@ -210,6 +216,23 @@ use App\Models\Customer\Cart;
     |--------------------------------------------------------------------------
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | M-PESA CALLBACKS (Safaricom only)
+    |--------------------------------------------------------------------------
+    | The addresses MpesaService::callbackUrl() gives Safaricom:
+    | {MPESA_CALLBACK_BASE}/pay/hook/{stk|c2b/validate|c2b/confirm}/{MPESA_CALLBACK_SECRET}
+    | Guarded by VerifySafaricomCallback (secret + Safaricom IP ranges), no CSRF (bootstrap/app.php).
+    | No "mpesa" / "safaricom" in these paths: Daraja rejects such callback URLs.
+    */
+    Route::prefix('pay/hook')
+        ->middleware(\App\Http\Middleware\VerifySafaricomCallback::class)
+        ->group(function () {
+            Route::post('/stk/{key}', [MpesaPaymentController::class, 'callback'])->name('pay.hook.stk');
+            Route::post('/c2b/validate/{key}', [MpesaC2BPaymentController::class, 'validatePayment'])->name('pay.hook.c2b.validate');
+            Route::post('/c2b/confirm/{key}', [MpesaC2BPaymentController::class, 'confirmPayment'])->name('pay.hook.c2b.confirm');
+        });
+
     Route::prefix('payment')->group(function () {
 
         /*
@@ -225,6 +248,7 @@ use App\Models\Customer\Cart;
             ->name('payment.mpesa.stk');
 
         // Safaricom only (secret key in the URL + Safaricom IP ranges)
+        // (older address with ?key=…; new prompts use /pay/hook/stk/{key} below)
         Route::post('/mpesa/callback', [MpesaPaymentController::class, 'callback'])
             ->middleware(\App\Http\Middleware\VerifySafaricomCallback::class)
             ->name('payment.mpesa.callback');
@@ -543,6 +567,8 @@ use App\Models\Customer\Cart;
 
             Route::get('/orders', [OrderController::class, 'index'])
                 ->name('orders');
+            Route::get('/orders/{order:uuid}', [OrderController::class, 'show'])
+                ->name('orders.show');
 
             Route::get('/bookings', [\App\Http\Controllers\Web\BookingController::class, 'index'])
                 ->name('bookings');
@@ -672,7 +698,9 @@ use App\Models\Customer\Cart;
             Route::get('/navigate/map', [RiderLocationController::class, 'navigate'])
                 ->name('navigate.map');
 
-            Route::get('/navigate/{delivery}', [RiderLocationController::class, 'navigate']);
+            Route::get('/navigate/{delivery}', [RiderLocationController::class, 'navigate'])
+                ->whereNumber('delivery')
+                ->name('navigate');
 
 
             /*
@@ -720,6 +748,13 @@ use App\Models\Customer\Cart;
 
         Route::post('/rider/delivery/{delivery}/start', [RiderController::class, 'startDelivery'])
             ->name('rider.delivery.start');
+
+        // the delivery map: where a delivery is up to, and handing the order to the customer
+        Route::get('/rider/delivery/{delivery}/state', [RiderController::class, 'deliveryState'])
+            ->name('rider.delivery.state');
+
+        Route::post('/rider/delivery/{delivery}/deliver', [RiderController::class, 'completeDelivery'])
+            ->name('rider.delivery.deliver');
     });
 
 

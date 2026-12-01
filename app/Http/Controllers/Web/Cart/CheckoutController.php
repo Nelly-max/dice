@@ -79,6 +79,20 @@ class CheckoutController extends Controller
                 ->with('error', 'Selected shipment is empty.');
         }
 
+        // Liquor Hub: a shop whose liquor licence expired (or was revoked) since the items went in
+        // the cart can't sell online any more
+        $liquor = app(\App\Services\LiquorHub\ShopDiscovery::class);
+        $blocked = $cartItems
+            ->filter(fn ($item) => $item->subdivision?->db_connection === 'liquorhub' && $item->stockable)
+            ->map(fn ($item) => method_exists($item->stockable, 'getBusinessAccount') ? $item->stockable->getBusinessAccount() : ($item->stockable->business_account ?? null))
+            ->filter()->unique()
+            ->reject(fn ($account) => $liquor->canSellOnline($account));
+        if ($blocked->isNotEmpty()) {
+            return redirect()
+                ->route('cart.index')
+                ->with('error', 'A Liquor Hub shop in your cart can\'t take online orders right now. Remove its items or choose another shop.');
+        }
+
         //------------------------------------------------------------------
         // Totals
         //------------------------------------------------------------------
@@ -273,24 +287,29 @@ class CheckoutController extends Controller
     }
 
 
+    /**
+     * Subdivisions where each business decides its own delivery fee (Business app → Administration
+     * → Delivery charges, product_variables.store_delivery), whatever the Hub preset says.
+     */
+    private const OWN_DELIVERY_FEE = ['cookinggas', 'water'];
+
     private function calculateDeliveryFee(array $shipment, float $distance): array
     {
-        
         $setting = $this->getSubdivisionDelivery(
             $shipment['subdivision_id']
         );
 
-        // no setting for this subdivision: charge by the distance bands (distance_costs)
-        if (!$setting) {
-            return $this->calculateGeneralDelivery($distance);
-        }
-
-        if ($setting->shipment_option === 'general') {
-            return $this->calculateGeneralDelivery($distance);
-        }
-
-        if ($setting->shipment_option === 'store') {
+        // Cooking Gas / Water, or a subdivision set to "store" in the Hub: the business's own choice
+        if (
+            in_array($shipment['db_connection'] ?? null, self::OWN_DELIVERY_FEE, true)
+            || $setting?->shipment_option === 'store'
+        ) {
             return $this->calculateStoreDelivery($shipment, $distance);
+        }
+
+        // no setting for this subdivision, or "general": charge by the distance bands (distance_costs)
+        if (!$setting || $setting->shipment_option === 'general') {
+            return $this->calculateGeneralDelivery($distance);
         }
 
         return [
@@ -346,13 +365,12 @@ class CheckoutController extends Controller
             )
             ->first();
 
+        // the business hasn't set it up yet: the normal distance bands
         if (!$store) {
-            return [
-                'fee' => 0,
-                'band' => null,
-            ];
+            return $this->calculateGeneralDelivery($distance);
         }
 
+        // "We don't charge a delivery fee"
         if (!$store->delivery_charge) {
             return [
                 'fee' => 0,
@@ -360,7 +378,8 @@ class CheckoutController extends Controller
             ];
         }
 
-        if ($distance < $store->charge_at) {
+        // free within the distance the business chose ("Start charging from … km")
+        if ($distance < (float) $store->charge_at) {
             return [
                 'fee' => 0,
                 'band' => null,

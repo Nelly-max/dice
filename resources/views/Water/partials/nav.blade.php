@@ -15,10 +15,12 @@
             <span>WATER</span>
         </a>
 
-        <form class="hm-search hc-search" action="{{ $wtHome }}" method="get" role="search">
-            <input type="search" name="q" value="{{ request('q') }}" placeholder="Search refills, bottled water, water trucks…" aria-label="Search water" autocomplete="off" enterkeyhint="search">
+        {{-- Tapping the field opens the live search panel (hmsearch.js, answered by WaterController@index as JSON). --}}
+        <div class="hm-search" data-hm-search>
+            <input type="search" value="{{ request('q') }}" placeholder="Search by size or brand, e.g. 20 L, Pure Fresh" aria-label="Search water" readonly>
             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-        </form>
+            @include('Water.partials.search-box')
+        </div>
 
         <button type="button" class="hm-deliver" onclick="showModal('mapModal')">
             <i class="fa-solid fa-location-dot" aria-hidden="true"></i>

@@ -11,8 +11,9 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Only Safaricom may reach the M-Pesa callback routes.
  *
- * 1. Secret key: the callback URL given to Safaricom carries ?key=<secret>
- *    (MPESA_CALLBACK_SECRET). Without the right key the request is rejected.
+ * 1. Secret key: the callback URL given to Safaricom ends with the secret
+ *    (/pay/hook/{what}/<secret>, or the older ?key=<secret>; MPESA_CALLBACK_SECRET).
+ *    Without the right key the request is rejected.
  * 2. Source IP: in production the caller must be in Safaricom's ranges
  *    (TRUSTED_PROXIES must be set when running behind a proxy / tunnel).
  */
@@ -24,7 +25,8 @@ class VerifySafaricomCallback
         $secret     = (string) config('mpesa_security.callback_secret', '');
 
         if ($secret !== '') {
-            $given = (string) $request->query('key', '');
+            // /pay/hook/{what}/{key} (MpesaService::callbackUrl) or the older ?key=
+            $given = (string) ($request->route('key') ?? $request->query('key', ''));
 
             if ($given === '' || !hash_equals($secret, $given)) {
                 Log::warning('M-Pesa callback rejected: missing or wrong secret key.', $this->context($request));
@@ -59,6 +61,7 @@ class VerifySafaricomCallback
 
     private function context(Request $request): array
     {
-        return ['ip' => $request->ip(), 'forwarded' => $request->header('X-Forwarded-For'), 'path' => $request->path()];
+        // the path without the secret
+        return ['ip' => $request->ip(), 'forwarded' => $request->header('X-Forwarded-For'), 'path' => preg_replace('#/[^/]+$#', '/•••', $request->path())];
     }
 }

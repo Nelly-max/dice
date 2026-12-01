@@ -4,10 +4,32 @@
  |--------------------------------------------------------------------------
  | Tap the header search -> a panel opens (full screen on phones, a dropdown
  | on desktop). Typing shows suggestions from shops the buyer can order from;
- | Enter opens the full results page. Recent searches are kept on the device.
+ | Enter opens the full results page. Recent searches are kept on the device,
+ | separately for each subdivision (Home Market, Liquor Hub, Gas, Water, ...), so a
+ | search made in one never shows up as "recent" in another.
  */
 
-const RECENT_KEY = 'hm_recent_searches';
+const RECENT_KEY = 'hm_recent_searches';      // + ':' + subdivision, e.g. hm_recent_searches:gas
+
+const SUBDIVISIONS = ['home-market', 'liquor-hub', 'glam-room', 'farm-market', 'gas', 'water', 'home-city', 'airbnb', 'pros'];
+const firstPart = (path) => (path.split('/').filter(Boolean)[0] || '').toLowerCase();
+
+/**
+ * The subdivision the search is in: the page's own section (/gas/cylinders -> gas); on any other
+ * page (cart, account, ...) the section of the box's search address (/home-market/search -> home-market).
+ */
+function scopeOf(endpoint) {
+    const page = firstPart(location.pathname);
+    if (SUBDIVISIONS.includes(page)) return page;
+    try { if (endpoint) return firstPart(new URL(endpoint, location.href).pathname) || 'home'; } catch { /* */ }
+    return page || 'home';
+}
+
+/** this page's list: worked out on every use, so it follows soft page changes between subdivisions */
+const recentKey = () => `${RECENT_KEY}:${scopeOf(document.querySelector('[data-hm-search] .hm-sp')?.dataset.endpoint)}`;
+
+// the old list was shared by every subdivision: drop it
+try { localStorage.removeItem(RECENT_KEY); } catch { /* private mode */ }
 const MIN_CHARS = 2;
 
 const h = (tag, attrs = {}, ...kids) => {
@@ -25,8 +47,8 @@ const h = (tag, attrs = {}, ...kids) => {
 const money = (n) => 'KES ' + Number(n).toLocaleString('en-KE');
 
 const store = {
-    read() { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch { return []; } },
-    write(list) { try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 6))); } catch { /* private mode */ } },
+    read() { try { return JSON.parse(localStorage.getItem(recentKey())) || []; } catch { return []; } },
+    write(list) { try { localStorage.setItem(recentKey(), JSON.stringify(list.slice(0, 6))); } catch { /* private mode */ } },
     add(q) { q = q.trim(); if (q.length >= MIN_CHARS) this.write([q, ...this.read().filter((x) => x.toLowerCase() !== q.toLowerCase())]); },
     remove(q) { this.write(this.read().filter((x) => x !== q)); },
     clear() { this.write([]); },

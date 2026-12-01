@@ -45,7 +45,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
 </head>
 <body class="hub-body">
-    @php $skipRiderRequest = true; @endphp {{-- requests handled by riderLocation.js / deliveryMap.js here --}}
+    {{-- partials/theme-init brings the rider's delivery request card + map button (partials/rider-request) --}}
     @include('partials.theme-init')
 
     <div id="all_contents" class="hub-app">
@@ -87,8 +87,6 @@
         </main>
 
         @include('partials.Hub.notifications')
-        @include('toast.toast')
-        @include('toast.openDeliveryMap')
     </div>
 </body>
 </html>

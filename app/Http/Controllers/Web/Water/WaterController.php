@@ -48,8 +48,12 @@ class WaterController extends Controller
         $offers = $this->offers($loc);
 
         if ($q !== '') {
-            $needle = mb_strtolower($q);
-            $results = $offers->filter(fn ($o) => str_contains(mb_strtolower($o->name . ' ' . $o->brand . ' ' . $o->shop . ' ' . $o->size . ' ' . $this->options()[$o->option]['label']), $needle));
+            $results = $offers->filter(fn ($o) => $this->matches($o, $q));
+
+            // the header search panel (hmsearch.js): suggestions as JSON, same shape as Home Market's
+            if ($request->wantsJson()) {
+                return response()->json($this->suggestions($q, $this->sorted($results, $loc ? 'near' : 'price')->values()));
+            }
 
             return view('Water.home', [
                 'q' => $q,
@@ -299,6 +303,119 @@ class WaterController extends Controller
             'size' => $offers->sortBy([fn ($a, $b) => $litres($a) <=> $litres($b), fn ($a, $b) => strcmp($a->option, $b->option)]),
             default => $offers->sortBy('price'),
         };
+    }
+
+    /* ---------------- search ---------------- */
+
+    private const UNIT_L = 'l|lt|lts|ltr|ltrs|litre|litres|liter|liters|lita';
+    private const UNIT_ML = 'ml|mls|millilitre|millilitres|milliliter|milliliters';
+
+    /**
+     * Does one offer match the search? Made for the two things people search water by:
+     *
+     *  - a quantity, written any way: "20 litres", "20l", "20 ltr", "500ml", "0.5 L", or just "20"
+     *    (a bare number matches that many litres or millilitres)
+     *  - a company / brand, with or without spaces: "Pure Fresh", "purefresh", "pure-fresh"
+     *
+     * Every other word must appear in the brand, name, shop, container or option ("refill",
+     * "bottled", "truck"), allowing one wrong letter in words of 5+ letters ("keringer").
+     */
+    private function matches(object $o, string $q): bool
+    {
+        $q = mb_strtolower(trim($q));
+        $litres = $this->litres($o->size);
+
+        // 1. quantities: "20 l", "500ml", "1.5 litres", a bare "20"
+        $unit = '(' . self::UNIT_ML . '|' . self::UNIT_L . ')';
+        $found = preg_match_all('/(\d+(?:[.,]\d+)?)\s*' . $unit . '?(?![a-z])/u', $q, $m, PREG_SET_ORDER);
+        foreach ($found ? $m : [] as $hit) {
+            $n = (float) str_replace(',', '.', str_replace(',000', '000', $hit[1]));
+            $u = $hit[2] ?? '';
+            $ok = match (true) {
+                $u !== '' && preg_match('/^(' . self::UNIT_ML . ')$/', $u) === 1 => abs($litres * 1000 - $n) < 0.5,
+                $u !== '' => abs($litres - $n) < 0.001,
+                default => abs($litres - $n) < 0.001 || abs($litres * 1000 - $n) < 0.5,
+            };
+            if (!$ok) {
+                return false;
+            }
+            $q = str_replace($hit[0], ' ', $q);
+        }
+
+        // 2. the words left: brand / company, shop, kind of water
+        $text = mb_strtolower(implode(' ', [
+            $o->brand, $o->name, $o->shop, $o->container, $o->size,
+            $this->options()[$o->option]['label'] ?? '', $o->option,
+        ]));
+        $squashed = preg_replace('/[^a-z0-9]+/u', '', $text);
+        $words = preg_split('/[^a-z0-9]+/u', $text, -1, PREG_SPLIT_NO_EMPTY);
+
+        $terms = preg_split('/[^\p{L}\p{N}]+/u', $q, -1, PREG_SPLIT_NO_EMPTY);
+        $terms = array_values(array_diff($terms, ['water', 'maji', 'of', 'the', 'and', 'for', 'a']));
+        if (!$terms) {
+            return true;
+        }
+
+        // the whole phrase without spaces: "purefresh" / "pure fresh" / "pure-fresh"
+        if (str_contains($squashed, implode('', $terms))) {
+            return true;
+        }
+
+        foreach ($terms as $t) {
+            if (str_contains($squashed, $t)) {
+                continue;
+            }
+            $close = mb_strlen($t) >= 5 && collect($words)->contains(fn ($w) => abs(strlen($w) - strlen($t)) <= 1 && levenshtein($w, $t) <= 1);
+            if (!$close) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** What the search panel shows while typing: up to 8 products, the shops and kinds that match. */
+    private function suggestions(string $q, Collection $results): array
+    {
+        $km = fn ($m) => $m !== null ? round($m / 1000, 1) : null;
+        $needle = mb_strtolower(trim($q));
+
+        // a shop whose name matches, or the shop of a product that matches (nearest first)
+        $shops = $results->filter(fn ($o) => $o->shop_id && $o->distance_m !== null)
+            ->unique('shop_id')
+            ->filter(fn ($o) => str_contains(mb_strtolower($o->shop), $needle) || $results->count() <= 8)
+            ->take(3)
+            ->map(fn ($o) => ['name' => $o->shop, 'km' => $km($o->distance_m), 'url' => route('water.shop', $o->shop_id)])
+            ->values();
+
+        // the kind of water ("refill", "bottled", "truck")
+        $kinds = collect($this->options())
+            ->filter(fn ($opt, $key) => collect([$key, $opt['label'], $opt['short']])->contains(fn ($w) => str_contains(mb_strtolower($w), $needle) || str_contains($needle, mb_strtolower($key))))
+            ->map(fn ($opt) => ['label' => $opt['short'], 'url' => route($opt['route'])])
+            ->values();
+
+        return [
+            'products' => $results->take(8)->map(fn ($o) => [
+                'url' => $o->url,
+                'image' => $o->image ?: asset('img/placeholder.png'),
+                'name' => $o->name,
+                'variant' => $this->options()[$o->option]['short'] ?? null,
+                'shop' => $o->shop,
+                'km' => $km($o->distance_m),
+                'price' => (float) $o->price,
+            ])->values(),
+            'shops' => $shops,
+            'categories' => $kinds,
+        ];
+    }
+
+    /** "20 L" -> 20, "500 ml" -> 0.5, "10,000 L" -> 10000 */
+    private function litres(?string $size): float
+    {
+        $size = mb_strtolower((string) $size);
+        $n = (float) str_replace(',', '', $size);
+
+        return str_contains($size, 'ml') ? $n / 1000 : $n;
     }
 
     private function options(): array

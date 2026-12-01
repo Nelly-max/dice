@@ -88,7 +88,7 @@
             @elseif ($outOfRange)
                 <h2>No water shops near you yet</h2>
                 <p>No open water shop delivers to this location yet. Try a different delivery location.</p>
-                <button type="button" class="hm-btn" onclick="showModal('mapModal')">Change location</button>
+                <button type="button" class="hm-btn" onclick="showModal('mapModal')"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Change location</button>
             @else
                 <h2>Nothing here yet</h2>
                 <p>Water shops near you will list their prices here soon.</p>

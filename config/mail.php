@@ -115,4 +115,13 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    /*
+    | The team address: rider / partner emails (e.g. App\Mail\RiderWelcome) come from it and
+    | replies go to it. The mail server must allow sending as this address.
+    */
+    'team' => [
+        'address' => env('MAIL_TEAM_ADDRESS', 'team@smartmarket.co.ke'),
+        'name' => env('MAIL_TEAM_NAME', 'Smart Market Team'),
+    ],
+
 ];

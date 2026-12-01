@@ -254,7 +254,7 @@ public function navigate(Delivery $delivery)
             $rider->id
         )
         ->latest('last_seen')
-        ->firstOrFail();
+        ->first();   // none yet: the map waits for the phone's GPS
 
 
     /*
@@ -271,14 +271,19 @@ public function navigate(Delivery $delivery)
     */
 
     $deliveryNote = null;
+    $dropoffPlace = null;   // the customer's delivery location, as they typed / picked it
+    $orderNumber = null;
 
     try {
         $order = optional($delivery->order)->order;
         $deliveryNote = $order->delivery_note ?? null;
+        $orderNumber = $order->order_id ?? null;
 
-        if (!$deliveryNote && $order) {
-            $deliveryNote = \App\Models\Customer\OrderCustomerDetail::where('order_id', $order->id)
-                ->value('delivery_note');
+        if ($order) {
+            $details = \App\Models\Customer\OrderCustomerDetail::where('order_id', $order->id)
+                ->first(['delivery_note', 'delivery_location']);
+            $deliveryNote = $deliveryNote ?: ($details->delivery_note ?? null);
+            $dropoffPlace = $details->delivery_location ?? null;
         }
     } catch (\Throwable $e) {
         report($e);
@@ -297,6 +302,12 @@ public function navigate(Delivery $delivery)
 
             'deliveryNote' =>
                 $deliveryNote,
+
+            'dropoffPlace' =>
+                $dropoffPlace,
+
+            'orderNumber' =>
+                $orderNumber,
         ]
     );
 }

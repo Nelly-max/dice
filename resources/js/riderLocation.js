@@ -1,3 +1,5 @@
+import { DeliveryAlert } from './delivery-alert.js';
+
 /*
 |--------------------------------------------------------------------------
 | RIDER ONLINE / LOCATION TRACKING
@@ -44,184 +46,13 @@ const DeliveryState = {
 | DELIVERY REQUEST SOUND
 |--------------------------------------------------------------------------
 */
-
+// the alert itself (sound on a loop, vibration, notification, title) lives in delivery-alert.js,
+// shared with rider-request.js; the first tap on the page unlocks the sound
 const DeliverySound = {
-
-    audio: null,
-
-    blocked: false,
-
-    create() {
-
-        if (this.audio) {
-            return this.audio;
-        }
-
-        this.audio = new Audio(
-            '/sounds/delivery-request.mp3'
-        );
-
-        this.audio.preload = 'auto';
-
-        this.audio.loop = true;
-
-        this.audio.volume = 0.75;
-
-        this.audio.setAttribute(
-            'playsinline',
-            ''
-        );
-
-        try {
-            this.audio.load();
-        } catch (error) {
-            console.warn(
-                '[DELIVERY SOUND] Preload failed:',
-                error
-            );
-        }
-
-        return this.audio;
-    },
-
-
-    async play() {
-
-        const audio = this.create();
-
-        if (!audio) {
-            return false;
-        }
-
-        if (!audio.paused) {
-            return true;
-        }
-
-        try {
-
-            audio.currentTime = 0;
-
-            await audio.play();
-
-            this.blocked = false;
-
-            console.log(
-                '[DELIVERY SOUND] Playing'
-            );
-
-            return true;
-
-        } catch (error) {
-
-            this.blocked = true;
-
-            console.warn(
-                '[DELIVERY SOUND] Browser blocked autoplay:',
-                error
-            );
-
-            return false;
-        }
-    },
-
-
-    retry() {
-
-        if (!this.blocked) {
-            return;
-        }
-
-        const toast =
-            document.getElementById('accept');
-
-        if (
-            !toast ||
-            !toast.classList.contains('active')
-        ) {
-            return;
-        }
-
-        this.play();
-
-    },
-
-
-    stop() {
-
-        if (!this.audio) {
-            return;
-        }
-
-        try {
-
-            this.audio.pause();
-
-            this.audio.currentTime = 0;
-
-            this.blocked = false;
-
-        } catch (error) {
-
-            console.warn(
-                '[DELIVERY SOUND] Stop failed:',
-                error
-            );
-
-        }
-
-    }
-
+    play(info = {}) { DeliveryAlert.start(info); return true; },
+    stop() { DeliveryAlert.stop(); },
+    retry() { /* delivery-alert.js rings again by itself after the first tap */ },
 };
-
-
-/*
-|--------------------------------------------------------------------------
-| PREPARE SOUND
-|--------------------------------------------------------------------------
-*/
-
-document.addEventListener(
-    'DOMContentLoaded',
-    () => {
-
-        DeliverySound.create();
-
-    }
-);
-
-
-/*
-|--------------------------------------------------------------------------
-| RETRY SOUND AFTER USER INTERACTION
-|--------------------------------------------------------------------------
-|
-| This does NOT create the delivery alert.
-| It only retries if the browser previously blocked autoplay.
-|
-|--------------------------------------------------------------------------
-*/
-
-[
-    'click',
-    'pointerdown',
-    'touchstart',
-    'keydown'
-].forEach(eventName => {
-
-    document.addEventListener(
-        eventName,
-        () => {
-
-            DeliverySound.retry();
-
-        },
-        {
-            passive: true
-        }
-    );
-
-});
-
 
 /*
 |--------------------------------------------------------------------------
@@ -1039,40 +870,12 @@ function initializeDeliveryRequests()
     };
 
 
-    const acceptButton =
-        DeliveryState.elements.acceptButton;
-
-
-    if (acceptButton) {
-
-        acceptButton.addEventListener(
-            'click',
-            acceptDelivery
-        );
-
-    }
-
-
     /*
     |--------------------------------------------------------------------------
-    | Check immediately
+    | Requests are now checked, shown and accepted by rider-request.js on every
+    | page, the Hub included (one card, one sound). Nothing to start here.
     |--------------------------------------------------------------------------
     */
-
-    checkDeliveryRequest();
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Continue polling
-    |--------------------------------------------------------------------------
-    */
-
-    DeliveryState.pollingTimer =
-        setInterval(
-            checkDeliveryRequest,
-            2000
-        );
 
 }
 
@@ -1285,7 +1088,7 @@ function showDeliveryToast(request)
     |--------------------------------------------------------------------------
     */
 
-    DeliverySound.play();
+    DeliverySound.play({ store: request.pickup_store ?? '' });
 
 
     /*
@@ -1294,8 +1097,11 @@ function showDeliveryToast(request)
     |--------------------------------------------------------------------------
     */
 
+    // seconds left by the server's clock when given (a phone's clock can be minutes off)
     startCountdown(
-        request.expires_at
+        Number.isFinite(request.expires_in)
+            ? new Date(Date.now() + request.expires_in * 1000).toISOString()
+            : request.expires_at
     );
 
 }
@@ -1342,6 +1148,8 @@ function startCountdown(
     if (
         total <= 0
     ) {
+
+        console.warn('[DELIVERY] Request already expired when it arrived:', expiresAt);
 
         handleExpiredState(
             countdown
@@ -1501,8 +1309,10 @@ async function acceptDelivery()
     |--------------------------------------------------------------------------
     */
 
+    // the floating button carries its delivery (toast/openDeliveryMap) when the page was just loaded
     const deliveryId =
-        DeliveryState.currentDeliveryId;
+        DeliveryState.currentDeliveryId
+        || document.getElementById('openNavigation')?.dataset.deliveryId;
 
     if (!deliveryId) {
 
@@ -1910,8 +1720,10 @@ function hideActiveDeliveryToast()
 
 function openCurrentDelivery()
 {
+    // the floating button carries its delivery (toast/openDeliveryMap) when the page was just loaded
     const deliveryId =
-        DeliveryState.currentDeliveryId;
+        DeliveryState.currentDeliveryId
+        || document.getElementById('openNavigation')?.dataset.deliveryId;
 
     if (!deliveryId) {
 

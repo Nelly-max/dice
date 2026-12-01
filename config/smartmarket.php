@@ -15,6 +15,9 @@ return [
 
     'name' => 'Smart Market',
 
+    // the address written into sitemap.xml (php artisan sitemap:generate), whatever APP_URL is
+    'sitemap_url' => env('SITEMAP_URL', 'https://smartmarket.co.ke'),
+
     'company' => env('SMARTMARKET_COMPANY', 'Smart Market Kenya'),
 
     'tagline' => 'Shops, services and homes near you, in one place.',

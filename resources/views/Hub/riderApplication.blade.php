@@ -737,6 +737,45 @@
             </div>
         </div>
 
+        {{-- earnings and the rider terms: must be agreed to before applying (accept_terms) --}}
+        <section class="rt" aria-labelledby="rtTitle">
+            <div class="rt-head">
+                <i class="fa-solid fa-hand-holding-dollar" aria-hidden="true"></i>
+                <div>
+                    <h2 id="rtTitle">Earnings and rider terms</h2>
+                    <p>Please read this before you apply.</p>
+                </div>
+            </div>
+
+            <div class="rt-fee">
+                <div class="rt-fee-num"><b>10%</b><small>service fee</small></div>
+                <p>
+                    Smart Market deducts a <strong>10% service fee</strong> from the delivery fee of <strong>every delivery you complete</strong>.
+                    You keep <strong>90%</strong>, paid to the M-Pesa number on your rider account.
+                    <em>Example: on a KES 200 delivery fee you receive KES 180.</em>
+                </p>
+            </div>
+
+            <ul class="rt-list">
+                <li>Your details, ID, licence and vehicle documents must be true and kept up to date.</li>
+                <li>Only accept deliveries you can complete, and handle every order with care.</li>
+                <li>Confirm a delivery only after the customer has received the order.</li>
+                <li>Keep customers' and shops' details private and use them only for the delivery.</li>
+                <li>Follow traffic laws and ride safely.</li>
+                <li>Accounts can be suspended for fraud, misconduct or repeated complaints.</li>
+            </ul>
+
+            <label class="rt-agree">
+                <input type="checkbox" name="accept_terms" value="1" required @checked(old('accept_terms'))>
+                <b class="rt-box" aria-hidden="true"><i class="fa-solid fa-check"></i></b>
+                <div>
+                    I have read and agree to the rider terms above, including the <strong>10% service fee on every delivery</strong>,
+                    and the <a href="{{ url('/terms') }}" target="_blank" rel="noopener">Terms and Conditions</a>.
+                </div>
+            </label>
+            @error('accept_terms')<p class="rt-error" role="alert">{{ $message }}</p>@enderror
+        </section>
+
         <div class="button submit-data">
             <button type="submit"
                     id="submit-application">

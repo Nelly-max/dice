@@ -1,112 +1,124 @@
 /*
 |--------------------------------------------------------------------------
-| Rider delivery requests on every page (not only the Hub)
+| Rider delivery requests — on every page (Hub included)
 |--------------------------------------------------------------------------
-| Loaded by partials/rider-request.blade.php for signed-in riders. Hub pages use
-| riderLocation.js for the same card (toast/toast.blade.php), so this file never
-| runs there.
+| Loaded by partials/rider-request.blade.php (from partials/theme-init, so every layout)
+| for signed-in riders. The card is toast/toast.blade.php (#accept).
 |
-|  - checks GET /rider/delivery/request every few seconds (the server only returns
-|    a request the dispatcher sent to this rider, i.e. when they meet its rules)
-|  - shows the card, plays /sounds/delivery-request.mp3 on a loop (and vibrates on
-|    phones) and counts down to the request's expires_at
+|  - checks GET /rider/delivery/request every 3 s (the server only returns a request the
+|    dispatcher sent to this rider and that hasn't run out)
+|  - shows the card: shop and how far it is, the customer's area and the trip length,
+|    and a timer (ring + Accept button that empties as time runs out)
+|  - rings / vibrates / notifies through delivery-alert.js until it is answered
 |  - "Accept" posts /rider/delivery/{request}/accept, then opens /hub/navigate/{delivery}
+|  - ✕ hides that request on this device (it still expires on the server as usual)
 |
-| Browsers only allow sound after the person has tapped or typed on the site once,
-| so the sound is unlocked on the first tap/key press.
+| Works with both soft navigations (softnav.js on the shops, hubnav.js in the Hub).
 */
 
-const POLL_MS = 8000;
+import { DeliveryAlert } from './delivery-alert.js';
+
+const POLL_MS = 3000;
 const FALLBACK_SECONDS = 15;
 
 if (!window.__riderRequestStarted) {
     window.__riderRequestStarted = true;
 
-    const state = { req: null, timer: null, poll: null, busy: false };
+    const state = { req: null, end: 0, total: 0, timer: null, poll: null, busy: false, dismissed: new Set() };
 
+    // softnav.js removes every listener / interval a page added when it swaps pages; these must
+    // stay for the whole visit: listeners through its "keep" door (__snAdd), timers as timeouts
+    const on = (target, type, fn, opts) => (window.__snAdd ? window.__snAdd(target, type, fn, opts) : target.addEventListener(type, fn, opts));
+    const every = (fn, ms) => { let id; const loop = () => { fn(); id = setTimeout(loop, ms); }; id = setTimeout(loop, ms); return { stop: () => clearTimeout(id) }; };
+
+    const $ = (id) => document.getElementById(id);
     const els = () => ({
-        card: document.getElementById('accept'),
-        store: document.getElementById('pickupStore'),
-        meta: document.getElementById('rqMeta'),
-        btn: document.getElementById('acceptDeliveryBtn'),
-        bar: document.getElementById('acceptProgress'),
-        count: document.getElementById('acceptCountdown'),
+        card: $('accept'),
+        store: $('pickupStore'),
+        toPickup: $('rqToPickup'),
+        drop: $('rqDrop'),
+        trip: $('rqTrip'),
+        meta: $('rqMeta'),
+        btn: $('acceptDeliveryBtn'),
+        bar: $('acceptProgress'),
+        count: $('acceptCountdown'),
+        ring: $('rqRing'),
+        left: $('rqLeft'),
     });
 
-    /* ---------------- sound ---------------- */
-
-    const sound = new Audio('/sounds/delivery-request.mp3');
-    sound.loop = true;
-    sound.preload = 'auto';
-
-    const unlock = () => {
-        sound.muted = true;
-        sound.play().then(() => {
-            sound.pause();
-            sound.currentTime = 0;
-            sound.muted = false;
-        }).catch(() => { sound.muted = false; });
-        window.removeEventListener('pointerdown', unlock);
-        window.removeEventListener('keydown', unlock);
+    const km = (v) => {
+        const n = Number(v);
+        if (v === null || v === undefined || v === '' || !Number.isFinite(n)) return null;
+        return n < 1 ? `${Math.max(50, Math.round((n * 1000) / 50) * 50)} m` : `${n.toFixed(1)} km`;
     };
-    window.addEventListener('pointerdown', unlock);
-    window.addEventListener('keydown', unlock);
-
-    const startSound = () => {
-        sound.currentTime = 0;
-        sound.play().catch(() => { /* not allowed until the rider taps the page once */ });
-        try { navigator.vibrate?.([400, 200, 400, 200, 400]); } catch (e) {}
-    };
-    const stopSound = () => {
-        sound.pause();
-        sound.currentTime = 0;
-        try { navigator.vibrate?.(0); } catch (e) {}
-    };
+    const RING = 2 * Math.PI * 19;   // circle r=19 in the timer svg
 
     /* ---------------- card ---------------- */
 
-    function hide() {
-        const { card, btn } = els();
-        clearInterval(state.timer);
-        state.timer = null;
-        state.req = null;
-        stopSound();
-        card?.classList.remove('active');
-        if (btn) btn.disabled = false;
+    function fill(req) {
+        const e = els();
+        if (e.store) e.store.textContent = req.pickup_store || 'The shop';
+
+        const toPickup = km(req.to_pickup_km);
+        if (e.toPickup) { e.toPickup.textContent = toPickup ? `${toPickup} away` : ''; e.toPickup.hidden = !toPickup; }
+
+        if (e.drop) e.drop.textContent = req.dropoff_area || (req.customer_name ? `${req.customer_name}'s place` : 'The customer');
+        const trip = km(req.trip_km ?? req.distance);
+        if (e.trip) { e.trip.textContent = trip ? `${trip} trip` : ''; e.trip.hidden = !trip; }
+
+        if (e.meta) e.meta.textContent = 'Accept before the time runs out';
+    }
+
+    function tick() {
+        const e = els();
+        const left = state.end - Date.now();
+        if (left <= 0) { hide(); return; }
+        const share = Math.max(0, Math.min(1, left / state.total));
+        const secs = Math.ceil(left / 1000);
+        if (e.bar) e.bar.style.width = `${share * 100}%`;
+        if (e.ring) e.ring.style.strokeDashoffset = String(RING * (1 - share));
+        if (e.left) e.left.textContent = String(secs);
+        if (e.count && !state.busy) e.count.textContent = `Accept delivery`;
+        e.card?.classList.toggle('is-late', secs <= 5);
     }
 
     function show(req) {
-        const { card, store, meta, btn, bar, count } = els();
-        if (!card) return;
+        const e = els();
+        if (!e.card) return;
 
+        const fresh = !state.req || state.req.id !== req.id;
         state.req = req;
-        if (store) store.textContent = `Pickup: ${req.pickup_store ?? 'Shop'}`;
+        fill(req);
 
-        if (meta) {
-            const bits = [];
-            if (req.distance != null && req.distance !== '') bits.push(`${Number(req.distance).toFixed(1)} km`);
-            if (req.eta != null && req.eta !== '') bits.push(`~${req.eta} min`);
-            meta.textContent = bits.join(' · ');
-            meta.hidden = bits.length === 0;
+        if (fresh) {
+            // the server's own count of seconds left (a phone's clock may be off)
+            const secs = Number.isFinite(Number(req.expires_in)) && req.expires_in !== null
+                ? Number(req.expires_in)
+                : ((Date.parse(req.expires_at) - Date.now()) / 1000 || FALLBACK_SECONDS);
+            state.end = Date.now() + Math.max(1, secs) * 1000;
+            state.total = Math.max(1000, state.end - Date.now());
         }
+        if (e.ring) e.ring.style.strokeDasharray = String(RING);
+        if (e.btn) e.btn.disabled = false;
+        e.card.classList.add('active');
+        DeliveryAlert.start({
+            store: req.pickup_store || '',
+            meta: [km(req.to_pickup_km) ? `${km(req.to_pickup_km)} away` : null, km(req.trip_km ?? req.distance) ? `${km(req.trip_km ?? req.distance)} trip` : null].filter(Boolean).join(' · '),
+        });
 
-        if (btn) btn.disabled = false;
-        card.classList.add('active');
-        startSound();
-
-        // countdown to the request's expiry
-        const end = Date.parse(req.expires_at) || (Date.now() + FALLBACK_SECONDS * 1000);
-        const total = Math.max(1000, end - Date.now());
-
-        clearInterval(state.timer);
-        const tick = () => {
-            const left = end - Date.now();
-            if (left <= 0) { hide(); return; }
-            if (bar) bar.style.width = `${Math.max(0, (left / total) * 100)}%`;
-            if (count) count.textContent = `Accept Delivery (${Math.ceil(left / 1000)})`;
-        };
+        state.timer?.stop();
         tick();
-        state.timer = setInterval(tick, 250);
+        state.timer = every(tick, 250);
+    }
+
+    function hide() {
+        const { card, btn } = els();
+        state.timer?.stop();
+        state.timer = null;
+        state.req = null;
+        DeliveryAlert.stop();
+        card?.classList.remove('active', 'is-late');
+        if (btn) btn.disabled = false;
     }
 
     /* ---------------- server ---------------- */
@@ -115,18 +127,20 @@ if (!window.__riderRequestStarted) {
         if (state.busy) return;
         try {
             const res = await fetch('/rider/delivery/request', {
-                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 credentials: 'same-origin',
+                cache: 'no-store',
             });
             if (!res.ok) return;
             const data = await res.json();
 
-            if (data.success && data.request?.id) {
+            if (data.success && data.request?.id && !state.dismissed.has(data.request.id)) {
                 if (!state.req || state.req.id !== data.request.id) show(data.request);
+                else fill(data.request);                      // distances can change as the rider moves
             } else if (state.req) {
                 hide();          // taken by someone else, cancelled or expired
             }
-        } catch (e) {
+        } catch {
             /* offline for a moment: try again on the next round */
         }
     }
@@ -139,7 +153,7 @@ if (!window.__riderRequestStarted) {
         state.busy = true;
         if (btn) btn.disabled = true;
         if (count) count.textContent = 'Accepting…';
-        stopSound();
+        DeliveryAlert.stop();
 
         try {
             const res = await fetch(`/rider/delivery/${encodeURIComponent(req.id)}/accept`, {
@@ -147,7 +161,7 @@ if (!window.__riderRequestStarted) {
                 credentials: 'same-origin',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Accept': 'application/json',
+                    Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
                 },
@@ -157,53 +171,66 @@ if (!window.__riderRequestStarted) {
 
             if (!res.ok || !data.success) {
                 hide();
-                window.notify?.error(data.message || 'This delivery could not be accepted. It may have gone to another rider.', { title: 'Not accepted' });
+                window.notify?.error(data.message && !/no query results/i.test(data.message)
+                    ? data.message
+                    : 'This delivery is no longer available. It may have expired or gone to another rider.', { title: 'Not accepted' });
                 return;
             }
 
-            try { localStorage.setItem('activeDeliveryId', String(req.delivery_id)); } catch (e) {}
-            clearInterval(state.timer);
-            window.notify?.success('Opening the route to the pickup…', { title: 'Delivery accepted' });
+            try { localStorage.setItem('activeDeliveryId', String(req.delivery_id)); } catch { /* */ }
+            state.timer?.stop();
+            if (count) count.textContent = 'Accepted · opening the map…';
             window.location.href = `/hub/navigate/${encodeURIComponent(req.delivery_id)}`;
-        } catch (e) {
+        } catch {
             if (btn) btn.disabled = false;
+            if (count) count.textContent = 'Accept delivery';
             window.notify?.error('Check your connection and try again.', { title: 'Network error' });
         } finally {
             state.busy = false;
         }
     }
 
-    document.addEventListener('click', (e) => {
+    on(document, 'click', (e) => {
         if (!e.target.closest) return;
-        if (e.target.closest('[data-rider-request] #acceptDeliveryBtn')) {
+        if (e.target.closest('#accept #acceptDeliveryBtn')) {
             e.preventDefault();
             accept();
             return;
         }
+        if (e.target.closest('#accept [data-rq-dismiss]')) {
+            e.preventDefault();
+            if (state.req) state.dismissed.add(state.req.id);
+            hide();
+            return;
+        }
         // floating map button (a delivery in progress): back to the map
-        const open = e.target.closest('[data-rider-request] #openNavigation');
-        if (open) {
+        const open = e.target.closest('#openNavigation');
+        if (open && !open.getAttribute('href')) {
             e.preventDefault();
             let id = open.dataset.deliveryId;
-            if (!id) { try { id = localStorage.getItem('activeDeliveryId'); } catch (err) {} }
+            if (!id) { try { id = localStorage.getItem('activeDeliveryId'); } catch { /* */ } }
             if (id) window.location.href = `/hub/navigate/${encodeURIComponent(id)}`;
         }
     });
 
     // remember the last page so "minimise" on the map can bring the rider back here
-    try { sessionStorage.setItem('riderLastPage', location.href); } catch (e) {}
-    document.addEventListener('softnav:after', () => { try { sessionStorage.setItem('riderLastPage', location.href); } catch (e) {} });
+    const remember = () => { try { sessionStorage.setItem('riderLastPage', location.href); } catch { /* */ } };
+    remember();
+
+    // after a soft page change the card is new (shops) or the same (Hub): show the request again
+    const afterNav = () => { remember(); if (state.req) show(state.req); else check(); };
+    on(document, 'softnav:after', afterNav);
+    on(document, 'hubnav:after', afterNav);
 
     // check now, then every few seconds; straight away when the tab comes back
     const begin = () => {
-        if (!document.querySelector('[data-rider-request]')) return;
+        if (!document.getElementById('accept')) return;
         check();
-        clearInterval(state.poll);
-        state.poll = setInterval(check, POLL_MS);
+        state.poll?.stop();
+        state.poll = every(check, POLL_MS);
     };
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
-    document.addEventListener('softnav:after', () => { if (state.req) show(state.req); else check(); });
+    on(document, 'visibilitychange', () => { if (!document.hidden) check(); });
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin);
+    if (document.readyState === 'loading') on(document, 'DOMContentLoaded', begin);
     else begin();
 }

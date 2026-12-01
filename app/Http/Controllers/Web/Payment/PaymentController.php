@@ -41,6 +41,6 @@ class PaymentController extends Controller
             ->where('customer_id', auth('customer')->id())
             ->firstOrFail();
 
-        return view('payment.mpesa', compact('invoice'));
+        return view('Payment.mpesa', compact('invoice'));   // exact case (folder Payment)
     }
 }

@@ -1974,70 +1974,146 @@ footer{
 
 /* ---------------------------------------------------------------------
    Rider delivery request card (toast/toast.blade.php, #accept) — every page
+   (resources/js/rider-request.js). Slides up from the bottom, timer ring,
+   pickup → drop-off with distances, big Accept button.
    --------------------------------------------------------------------- */
 #accept.toast.notificationAlert {
-    position: fixed; z-index: 100001; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom));
-    width: min(380px, calc(100vw - 24px)); max-width: none; transform: translate(-50%, 140%);
-    display: block; visibility: hidden; transition: transform .35s cubic-bezier(.2,.8,.2,1), visibility 0s .35s;
+    position: fixed; z-index: 100001; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom));
+    width: min(400px, calc(100vw - 20px)); max-width: none; margin: 0; padding: 0;
+    transform: translate(-50%, 130%); opacity: 0;
+    display: block; visibility: hidden; background: none; box-shadow: none;
+    transition: transform .45s cubic-bezier(.2, .9, .25, 1.15), opacity .25s ease, visibility 0s .45s;
 }
-#accept.toast.notificationAlert.active { transform: translate(-50%, 0); visibility: visible; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+#accept.toast.notificationAlert.active { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: transform .45s cubic-bezier(.2, .9, .25, 1.15), opacity .25s ease; }
 #accept .rq-inner {
-    display: flex; flex-direction: column; gap: 12px; padding: 14px;
-    border-radius: 18px; background: #fff; color: #14281c;
-    box-shadow: 0 18px 44px -12px rgba(10, 30, 20, .4), 0 2px 8px rgba(10, 30, 20, .08);
+    display: flex; flex-direction: column; gap: 12px; padding: 14px 14px 12px;
+    border: 1px solid rgba(21, 128, 61, .18); border-radius: 22px; background: #fff; color: #102017;
+    box-shadow: 0 24px 50px -16px rgba(10, 30, 20, .5), 0 2px 8px rgba(10, 30, 20, .08);
     font-family: "Nunito", system-ui, sans-serif;
 }
-#accept .rq-head { display: flex; align-items: center; gap: 12px; }
+#accept.active .rq-inner { animation: rq-nudge 2.4s ease-in-out 1s infinite; }
+@keyframes rq-nudge { 0%, 88%, 100% { transform: none; } 92% { transform: translateY(-3px); } 96% { transform: translateY(1px); } }
+
+#accept .rq-top { display: flex; align-items: center; gap: 12px; }
 #accept .rq-pulse {
-    position: relative; display: grid; flex: none; place-items: center; width: 46px; height: 46px;
-    border-radius: 50%; background: #16a34a; color: #fff; font-size: 20px;
+    position: relative; display: grid; flex: none; place-items: center; width: 44px; height: 44px;
+    border-radius: 14px; background: #15803d; color: #fff; font-size: 19px;
 }
 #accept.active .rq-pulse::after {
-    content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid #16a34a;
+    content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid #16a34a;
     animation: rq-ring 1.4s ease-out infinite;
 }
-@keyframes rq-ring { from { transform: scale(1); opacity: .8; } to { transform: scale(1.7); opacity: 0; } }
-#accept .rq-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-#accept .rq-text strong { font-size: 1rem; font-weight: 800; }
-#accept #pickupStore { overflow: hidden; color: #374151; font-size: .86rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-#accept .rq-meta { color: #6b7280; font-size: .78rem; font-weight: 600; }
-#accept button.rq-accept {
-    position: relative; display: flex; align-items: center; justify-content: center; gap: 8px;
-    width: 100%; height: 52px; padding: 0 16px; overflow: hidden;
-    border: 0; border-radius: 14px; background: #15803d; color: #fff;
-    font: 800 1rem/1 "Nunito", system-ui, sans-serif; cursor: pointer;
+@keyframes rq-ring { from { transform: scale(1); opacity: .8; } to { transform: scale(1.55); opacity: 0; } }
+#accept .rq-text { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.25; }
+#accept .rq-text strong { font-size: 1.02rem; font-weight: 900; }
+#accept .rq-meta { color: #64748b; font-size: .78rem; font-weight: 700; }
+
+#accept .rq-timer { position: relative; display: grid; flex: none; place-items: center; width: 44px; height: 44px; }
+#accept .rq-timer svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+#accept .rq-timer circle { fill: none; stroke-width: 4; }
+#accept .rq-timer-track { stroke: #e7efe9; }
+#accept .rq-timer-bar { stroke: #16a34a; stroke-linecap: round; stroke-dasharray: 119.4; stroke-dashoffset: 0; transition: stroke-dashoffset .25s linear, stroke .3s; }
+#accept .rq-timer b { position: relative; font-size: .95rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+#accept.is-late .rq-timer-bar { stroke: #e5484d; }
+#accept.is-late .rq-timer b { color: #c2272d; }
+
+/* pickup → drop-off */
+#accept .rq-route { position: relative; display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 12px 12px 12px 14px; border-radius: 16px; background: #f3f7f4; list-style: none; }
+#accept .rq-route::before { content: ""; position: absolute; left: 20px; top: 30px; bottom: 30px; border-left: 2px dashed #b9cdbf; }
+#accept .rq-route li { position: relative; display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+#accept .rq-route li > i { position: relative; z-index: 1; flex: none; width: 14px; height: 14px; margin-top: 4px; border-radius: 50%; background: #fff; border: 4px solid #16a34a; }
+#accept .rq-route li.is-drop > i { border-color: #e5484d; border-radius: 4px; }
+#accept .rq-route li > div { display: flex; flex-direction: column; min-width: 0; }
+#accept .rq-route small { color: #64748b; font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+#accept .rq-route small span { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #dcfce7; color: #166534; letter-spacing: 0; text-transform: none; }
+#accept .rq-route li.is-drop small span { background: #fee2e2; color: #991b1b; }
+#accept .rq-route b { overflow: hidden; font-size: .98rem; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
+
+#accept .rq-total { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; color: #475569; font-size: .84rem; font-weight: 700; }
+#accept .rq-total b { color: #102017; font-size: 1.05rem; font-weight: 900; }
+#accept .rq-total i { color: #16a34a; }
+
+#accept .rq-actions { display: flex; gap: 8px; }
+#accept .rq-skip {
+    display: grid; flex: none; place-items: center; width: 54px; height: 54px; padding: 0;
+    border: 1px solid #dfe8e2; border-radius: 16px; background: #fff; color: #64748b; font-size: 1.1rem; cursor: pointer;
 }
-#accept button.rq-accept:disabled { opacity: .75; cursor: progress; }
+#accept .rq-skip:hover { background: #f3f7f4; color: #102017; }
+#accept button.rq-accept {
+    position: relative; display: flex; flex: 1; align-items: center; justify-content: center; gap: 9px;
+    height: 54px; margin: 0; padding: 0 16px; overflow: hidden;
+    border: 0; border-radius: 16px; background: #166534; color: #fff;
+    font: 900 1.05rem/1 "Nunito", system-ui, sans-serif; cursor: pointer;
+    box-shadow: 0 10px 22px -10px rgba(21, 128, 61, .85);
+    transition: transform .1s, filter .15s;
+}
+#accept button.rq-accept:hover { filter: brightness(1.06); }
+#accept button.rq-accept:active { transform: scale(.985); }
+#accept button.rq-accept:disabled { opacity: .8; cursor: progress; }
+/* the lighter part shrinks as time runs out */
 #accept button.rq-accept .acceptProgress {
     position: absolute; inset: 0 auto 0 0; width: 100%; height: 100%;
     background: #16a34a; transition: width .25s linear; z-index: 0;
 }
-#accept button.rq-accept i, #accept button.rq-accept span { position: relative; z-index: 1; }
-body.dark-mode #accept .rq-inner { background: #18211c; color: #e7efe9; }
-body.dark-mode #accept #pickupStore { color: #cbd5d0; }
-body.dark-mode #accept .rq-meta { color: #9fb0a6; }
-@media (prefers-reduced-motion: reduce) { #accept.active .rq-pulse::after { animation: none; } }
+#accept button.rq-accept i, #accept button.rq-accept span:not(.acceptProgress) { position: relative; z-index: 1; }
+
+body.dark-mode #accept .rq-inner { border-color: rgba(74, 222, 128, .18); background: #141c18; color: #e7efe9; }
+body.dark-mode #accept .rq-route { background: #1c2621; }
+body.dark-mode #accept .rq-route::before { border-color: #3b4d42; }
+body.dark-mode #accept .rq-route li > i { background: #141c18; }
+body.dark-mode #accept .rq-total, body.dark-mode #accept .rq-meta, body.dark-mode #accept .rq-route small { color: #9fb0a6; }
+body.dark-mode #accept .rq-total b { color: #e7efe9; }
+body.dark-mode #accept .rq-timer-track { stroke: #26332c; }
+body.dark-mode #accept .rq-skip { border-color: #2a3530; background: #141c18; color: #9fb0a6; }
+@media (prefers-reduced-motion: reduce) {
+    #accept.active .rq-pulse::after, #accept.active .rq-inner { animation: none; }
+    #accept.toast.notificationAlert { transition: none; }
+}
 
 /* Floating "back to the delivery map" button (toast/openDeliveryMap.blade.php) — every page */
 #activeDeliveryToast { position: static; }
 #activeDeliveryToast .bottom-toast { width: auto; }
-#activeDeliveryToast button.dm-fab {
-    position: fixed; z-index: 100000; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom));
-    display: inline-flex; align-items: center; gap: 8px; width: auto; height: 52px; min-width: 52px; padding: 0 16px 0 14px;
-    border: 3px solid #fff; border-radius: 999px; background: #15803d; color: #fff;
-    box-shadow: 0 10px 26px -6px rgba(10, 40, 25, .45); font: 800 .85rem/1 "Nunito", system-ui, sans-serif; cursor: pointer;
+/* bottom centre, clear of the corner buttons (quick switch, chat); above the Hub footer */
+#activeDeliveryToast .dm-fab {
+    position: fixed; z-index: 100000; left: 50%; translate: -50% 0;
+    bottom: calc(var(--dm-fab-bottom, 22px) + env(safe-area-inset-bottom));   /* level with the quick-switch button */
+    display: inline-flex; align-items: center; gap: 10px; max-width: calc(100vw - 150px); height: 44px; padding: 0 16px 0 5px;
+    border: 1px solid rgba(21, 128, 61, .28); border-radius: 999px;
+    background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    color: #14532d; text-decoration: none; cursor: pointer;
+    box-shadow: 0 1px 2px rgba(10, 40, 25, .08), 0 12px 28px -12px rgba(10, 40, 25, .45);
+    font: 800 .84rem/1 "Nunito", system-ui, sans-serif;
     animation: dm-fab-in .3s cubic-bezier(.2,.8,.2,1);
+    transition: box-shadow .2s, border-color .2s, transform .12s;
 }
-#activeDeliveryToast button.dm-fab i { font-size: 1.25rem; }
-#activeDeliveryToast button.dm-fab::before {
-    content: ""; position: absolute; inset: -3px; border-radius: inherit; pointer-events: none;
+#activeDeliveryToast .dm-fab:hover { border-color: rgba(21, 128, 61, .55); box-shadow: 0 1px 2px rgba(10, 40, 25, .08), 0 16px 32px -12px rgba(10, 40, 25, .5); }
+#activeDeliveryToast .dm-fab:active { transform: scale(.97); }
+#activeDeliveryToast .dm-fab:focus-visible { outline: 2px solid #16a34a; outline-offset: 3px; }
+/* the icon sits in a small green disc with a "live" pulse */
+#activeDeliveryToast .dm-fab i {
+    position: relative; display: grid; flex: none; place-items: center; width: 34px; height: 34px;
+    border-radius: 50%; background: #15803d; color: #fff; font-size: .8rem;
+}
+#activeDeliveryToast .dm-fab i::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
     animation: dm-pulse 2s ease-out infinite;
 }
-@keyframes dm-pulse { 0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, .5); } 70%, 100% { box-shadow: 0 0 0 12px rgba(22, 163, 74, 0); } }
-#activeDeliveryToast .dm-fab-label { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (min-width: 900px) { #activeDeliveryToast button.dm-fab { bottom: 24px; right: 24px; } }
-@keyframes dm-fab-in { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { #activeDeliveryToast button.dm-fab, #activeDeliveryToast button.dm-fab::before { animation: none; } }
+#activeDeliveryToast .dm-fab::before { content: none; }
+@keyframes dm-pulse { 0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, .45); } 70%, 100% { box-shadow: 0 0 0 9px rgba(22, 163, 74, 0); } }
+#activeDeliveryToast .dm-fab-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.dark-mode #activeDeliveryToast .dm-fab { border-color: rgba(74, 222, 128, .3); background: rgba(22, 30, 26, .9); color: #dcfce7; }
+@media (min-width: 900px) { #activeDeliveryToast .dm-fab { max-width: 22rem; } }
+/* same height as the quick-switch button (quick-switch.css): its gap + lift + half the size difference */
+body { --dm-fab-bottom: 22px; }
+@media (max-width: 40rem) {
+    body { --dm-fab-bottom: 17.6px; }
+    body:has(.hm-floatbar:not([hidden])), body:has(.pdp .btns) { --dm-fab-bottom: calc(17.6px + 4.4rem); }
+}
+@media (max-width: 860px) { body:has(.sv-mbar) { --dm-fab-bottom: calc(22px + 4.6rem); } }
+@media (max-width: 40rem) { body:has(.sv-mbar) { --dm-fab-bottom: calc(17.6px + 4.6rem); } }
+body.hub-body #activeDeliveryToast .dm-fab { bottom: calc(var(--hub-foot-h, 30px) + 16px + env(safe-area-inset-bottom)); }
+@keyframes dm-fab-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #activeDeliveryToast .dm-fab, #activeDeliveryToast .dm-fab i::after { animation: none; } }
 
 /* Footer always at the bottom: short pages fill at least the screen and the footer sits at the
    bottom of it; on long pages it simply follows the content. (Hub and sign-in pages have their own.) */

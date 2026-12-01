@@ -8,6 +8,8 @@
 
     $hasMarketerAccount = \App\Models\Hub\Marketer::where('customer_id', $customer->id)->exists();
     $hasRiderAccount = \App\Models\Hub\Rider::where('customer_id', $customer->id)->exists();
+    // riders: deliveries still to finish (accepted, not yet delivered)
+    $openDeliveries = $hasRiderAccount ? \App\Support\RiderDeliveries::activeCount() : 0;
     // professionals see their jobs (bookings); the badge is the new ones waiting for an answer
     $professional = \App\Models\Hub\Professional::mine();
     $newJobs = $professional ? (int) rescue(fn () => \Illuminate\Support\Facades\DB::connection('customer')->table('professional_jobs')
@@ -43,7 +45,7 @@
         </a>
 
         <p class="hub-menu-label">Shopping</p>
-        <a href="{{ route('hub.orders') }}" @class(['hub-link', 'active' => request()->routeIs('hub.orders')])>
+        <a href="{{ route('hub.orders') }}" @class(['hub-link', 'active' => request()->routeIs('hub.orders', 'hub.orders.*')])>
             <i class="fa-solid fa-receipt" aria-hidden="true"></i><span>Orders</span>
         </a>
         <a href="#" class="hub-link is-soon" aria-disabled="true">
@@ -53,16 +55,16 @@
             <i class="fa-regular fa-calendar-check" aria-hidden="true"></i><span>Bookings</span>
         </a>
 
-        @if ($hasRiderAccount || $hasMarketerAccount || $professional)
+        @if ($hasRiderAccount || $hasMarketerAccount || ($professional && $professional->account_status === 'active'))
             <p class="hub-menu-label">Work</p>
-            @if ($professional)
+            @if ($professional && $professional->account_status === 'active')
                 <a href="{{ route('hub.jobs') }}" @class(['hub-link', 'active' => request()->routeIs('hub.jobs*')])>
                     <i class="fa-solid fa-briefcase" aria-hidden="true"></i><span>Jobs</span>@if ($newJobs)<b class="hub-link-count" title="New bookings">{{ $newJobs }}</b>@endif
                 </a>
             @endif
             @if ($hasRiderAccount)
                 <a href="{{ route('hub.deliveries') }}" @class(['hub-link', 'active' => request()->routeIs('hub.deliveries*')])>
-                    <i class="fa-solid fa-motorcycle" aria-hidden="true"></i><span>Deliveries</span>
+                    <i class="fa-solid fa-motorcycle" aria-hidden="true"></i><span>Deliveries</span>@if ($openDeliveries)<b class="hub-link-count" title="Deliveries in progress">{{ $openDeliveries }}</b>@endif
                 </a>
             @endif
             @if ($hasMarketerAccount)

@@ -104,7 +104,9 @@ class MpesaPaymentController extends Controller
 
                 'PhoneNumber' => $phone,
 
-                'CallBackURL' => config('mpesa.callback_url'),
+                // {MPESA_CALLBACK_BASE}/pay/hook/stk/{MPESA_CALLBACK_SECRET} (config('mpesa.callback_url') doesn't exist,
+                // so this was sending an empty address: "Invalid CallBackURL")
+                'CallBackURL' => $this->mpesa->callbackUrl('stk'),
 
                 'AccountReference' => $invoice->payment_account,
 
@@ -149,6 +151,9 @@ class MpesaPaymentController extends Controller
                     'status' => $response->status(),
 
                     'body' => $response->body(),
+
+                    // where Safaricom was told to call back (secret hidden)
+                    'callback' => preg_replace('#/[^/]+$#', '/•••', (string) ($payload['CallBackURL'] ?? '')),
 
                 ]);
 
@@ -258,6 +263,23 @@ class MpesaPaymentController extends Controller
 
             // already settled (success or failure): never settle twice
             if (in_array($transaction->payment_status, ['success', 'failed'], true)) {
+                // settled by the status check (STK query), which has no receipt: take the
+                // receipt, phone and time from the callback, without crediting again
+                if ($transaction->payment_status === 'success' && !$transaction->mpesa_receipt && ($callback['ResultCode'] ?? 1) == 0) {
+                    $meta = collect(data_get($callback, 'CallbackMetadata.Item', []));
+                    $receipt = optional($meta->firstWhere('Name', 'MpesaReceiptNumber'))['Value'] ?? null;
+                    $date = optional($meta->firstWhere('Name', 'TransactionDate'))['Value'] ?? null;
+
+                    $transaction->update(array_filter([
+                        'mpesa_receipt' => $receipt,
+                        'phone' => optional($meta->firstWhere('Name', 'PhoneNumber'))['Value'] ?? null,
+                        'transaction_date' => $date ? Carbon::createFromFormat('YmdHis', (string) $date) : null,
+                        'callback_payload' => $payload,
+                    ]));
+
+                    Log::info('M-Pesa receipt added to a payment confirmed earlier.', ['transaction_id' => $transaction->id, 'receipt' => $receipt]);
+                }
+
                 return 'duplicate';
             }
 

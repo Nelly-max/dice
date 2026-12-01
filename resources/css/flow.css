@@ -1273,3 +1273,129 @@ body.dark-mode .cx-waiting { color: #fbbf24 !important; }
 .cx-notice--stock > i { margin-top: .15rem; }
 .cx-notice--stock p + p { margin-top: .3rem; }
 .cx-notice--stock b { font-weight: 900; }
+
+/* =====================================================================
+   Order placed (Orders/success): hero with an animated tick, live progress,
+   payment + delivery summary, help strip. Colour = the shop's --accent.
+   ===================================================================== */
+body[data-subdivision] .fl-page.op { display: flex; flex-direction: column; gap: 1.1rem; max-width: 64rem; }
+
+body[data-subdivision] .op-hero {
+    position: relative; overflow: hidden;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1.1rem 1.4rem;
+    padding: 1.6rem 1.6rem 1.4rem;
+    border-radius: var(--r-card);
+    background:
+        radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, #fff 18%, transparent) 0 30%, transparent 31%),
+        linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #000));
+    color: var(--on-accent);
+}
+body[data-subdivision] .op-tick { width: 4.25rem; height: 4.25rem; padding: .55rem; border-radius: 50%; background: rgba(255, 255, 255, .18); }
+body[data-subdivision] .op-tick svg { display: block; width: 100%; height: 100%; }
+body[data-subdivision] .op-tick circle { fill: #fff; stroke: none; transform-origin: center; animation: op-pop .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+body[data-subdivision] .op-tick path { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: op-draw .4s .35s ease-out forwards; }
+@keyframes op-pop { from { transform: scale(.4); opacity: 0; } }
+@keyframes op-draw { to { stroke-dashoffset: 0; } }
+body[data-subdivision] .op-hero-text { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; min-width: 0; }
+body[data-subdivision] .op-chip { padding: .2rem .7rem; border-radius: var(--radius-pill); background: rgba(255, 255, 255, .2); color: #fff; font-size: .74rem; font-weight: 800; letter-spacing: .02em; }
+body[data-subdivision] .op-hero h1 { color: #fff; font-size: clamp(1.5rem, 3.2vw, 2.1rem); font-weight: 900; line-height: 1.1; letter-spacing: -.02em; }
+body[data-subdivision] .op-hero p { color: rgba(255, 255, 255, .9); font-size: .95rem; font-weight: 600; }
+body[data-subdivision] .op-hero-facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin: .3rem 0 0; }
+body[data-subdivision] .op-hero-facts div { padding: .65rem .85rem; border-radius: var(--r-inner); background: rgba(255, 255, 255, .14); }
+body[data-subdivision] .op-hero-facts dt { color: rgba(255, 255, 255, .78); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+body[data-subdivision] .op-hero-facts dd { margin: .1rem 0 0; overflow: hidden; color: #fff; font-size: 1.02rem; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
+
+body[data-subdivision] .op-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 1.1rem; }
+body[data-subdivision] .op-side { display: flex; flex-direction: column; gap: 1.1rem; }
+body[data-subdivision] .op-card { padding: 1.25rem 1.35rem; border: 0; border-radius: var(--r-card); background: var(--surface); box-shadow: 0 1px 2px rgba(17, 24, 39, .05), 0 10px 28px -16px rgba(17, 24, 39, .18); }
+body[data-subdivision] .op-card-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+body[data-subdivision] .op-card-head h2 { color: var(--ink); font-size: 1.02rem; font-weight: 900; }
+
+body[data-subdivision] .op-live { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .65rem; border-radius: var(--radius-pill); background: var(--accent-tint); color: var(--accent-strong); font-size: .74rem; font-weight: 800; }
+body[data-subdivision] .op-live i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); animation: op-pulse 1.6s ease-in-out infinite; }
+@keyframes op-pulse { 50% { box-shadow: 0 0 0 .35rem color-mix(in srgb, var(--accent) 22%, transparent); } }
+
+/* progress */
+body[data-subdivision] .op-steps { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+body[data-subdivision] .op-steps li { position: relative; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: start; gap: .9rem; padding-bottom: 1.35rem; }
+body[data-subdivision] .op-steps li:last-child { padding-bottom: 0; }
+body[data-subdivision] .op-steps li::before { content: ""; position: absolute; left: 1.2rem; top: 2.6rem; bottom: .15rem; width: 2px; border-radius: 2px; background: var(--line); }
+body[data-subdivision] .op-steps li.is-done::before { background: var(--accent); }
+body[data-subdivision] .op-steps li:last-child::before { display: none; }
+body[data-subdivision] .op-steps b {
+    display: grid; place-items: center; width: 2.5rem; height: 2.5rem;
+    border: var(--bw) solid var(--line-strong); border-radius: var(--r-inner);
+    background: var(--surface); color: var(--ink-soft); font-size: .95rem;
+}
+body[data-subdivision] .op-steps li.is-done b { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+/* not completed yet: outline only (the current one in a pale accent, the rest paler) */
+body[data-subdivision] .op-steps li.is-now b { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: var(--surface); color: color-mix(in srgb, var(--accent-strong) 80%, var(--ink-soft)); box-shadow: 0 0 0 .3rem color-mix(in srgb, var(--accent) 8%, transparent); }
+body[data-subdivision] .op-steps li:not(.is-done):not(.is-now) b { border-color: color-mix(in srgb, var(--line-strong) 60%, transparent); color: color-mix(in srgb, var(--ink-soft) 55%, transparent); }
+body[data-subdivision] .op-steps strong { display: block; padding-top: .2rem; color: var(--ink); font-size: .95rem; font-weight: 800; }
+body[data-subdivision] .op-steps li:not(.is-done):not(.is-now) strong { color: var(--ink-soft); font-weight: 700; }
+body[data-subdivision] .op-steps small { display: block; margin-top: .1rem; color: var(--ink-soft); font-size: .8rem; font-weight: 600; line-height: 1.4; }
+body[data-subdivision] .op-steps li.is-now small { color: var(--accent-strong); }
+body[data-subdivision] .op-steps time { padding-top: .25rem; color: var(--ink-soft); font-size: .76rem; font-weight: 700; white-space: nowrap; }
+
+/* payment + delivery */
+body[data-subdivision] .op-paid { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .65rem; border-radius: var(--radius-pill); background: color-mix(in srgb, #16a34a 12%, var(--surface)); color: #15803d; font-size: .75rem; font-weight: 800; }
+body[data-subdivision] .op-lines { display: flex; flex-direction: column; gap: .55rem; margin: 0; }
+body[data-subdivision] .op-lines div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+body[data-subdivision] .op-lines dt { color: var(--ink-soft); font-size: .88rem; font-weight: 600; }
+body[data-subdivision] .op-lines dd { margin: 0; color: var(--ink); font-size: .9rem; font-weight: 800; }
+body[data-subdivision] .op-lines .is-save dd { color: #15803d; }
+body[data-subdivision] .op-lines .is-total { margin-top: .3rem; padding-top: .75rem; border-top: 1px dashed var(--line-strong); }
+body[data-subdivision] .op-lines .is-total dt { color: var(--ink); font-weight: 800; }
+body[data-subdivision] .op-lines .is-total dd { color: var(--accent-strong); font-size: 1.15rem; font-weight: 900; }
+body[data-subdivision] .op-receipt { display: flex; align-items: center; gap: .45rem; margin-top: .9rem; padding: .6rem .75rem; border-radius: var(--r-inner); background: var(--surface-tint); color: var(--ink-soft); font-size: .82rem; font-weight: 600; }
+body[data-subdivision] .op-receipt i { color: #16a34a; }
+body[data-subdivision] .op-receipt b { color: var(--ink); font-weight: 800; letter-spacing: .03em; }
+body[data-subdivision] .op-where p { display: flex; align-items: flex-start; gap: .55rem; color: var(--ink); font-size: .88rem; font-weight: 600; line-height: 1.45; }
+body[data-subdivision] .op-where p + p { margin-top: .55rem; }
+body[data-subdivision] .op-where p i { width: 1rem; margin-top: .2rem; color: var(--accent-strong); text-align: center; }
+body[data-subdivision] .op-where .op-note { color: var(--ink-soft); }
+
+body[data-subdivision] .op-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+body[data-subdivision] .op-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    min-height: 3rem; padding: 0 1rem;
+    border: var(--bw) solid var(--accent); border-radius: var(--r-inner);
+    background: var(--surface); color: var(--accent-strong);
+    font-size: .92rem; font-weight: 800; text-decoration: none;
+    transition: background-color .15s, filter .15s, transform .1s;
+}
+body[data-subdivision] .op-btn:hover { background: var(--accent-tint); }
+body[data-subdivision] .op-btn:active { transform: translateY(1px); }
+body[data-subdivision] .op-btn.is-solid { background: var(--accent); color: var(--on-accent); }
+body[data-subdivision] .op-btn.is-solid:hover { filter: brightness(1.07); }
+
+/* help */
+body[data-subdivision] .op-help { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; padding: 1rem 1.25rem; border: var(--bw) dashed var(--line-strong); border-radius: var(--r-card); }
+body[data-subdivision] .op-help-icon { display: grid; flex: none; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: var(--r-inner); background: var(--accent-tint); color: var(--accent-strong); }
+body[data-subdivision] .op-help p { flex: 1 1 18rem; color: var(--ink-soft); font-size: .88rem; font-weight: 600; line-height: 1.45; }
+body[data-subdivision] .op-help p b { color: var(--ink); }
+body[data-subdivision] .op-help p a { color: var(--accent-strong); font-weight: 800; white-space: nowrap; }
+body[data-subdivision] .op-socials { display: inline-flex; align-items: center; gap: .55rem; }
+body[data-subdivision] .op-socials a { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--surface-tint); color: var(--ink); }
+body[data-subdivision] .op-socials a:hover { background: var(--accent); color: var(--on-accent); }
+body[data-subdivision] .op-socials em { color: var(--ink-soft); font-size: .82rem; font-style: normal; font-weight: 700; }
+
+@media (max-width: 52rem) {
+    body[data-subdivision] .op-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+    body[data-subdivision] .op-hero { grid-template-columns: minmax(0, 1fr); padding: 1.3rem 1.1rem 1.1rem; }
+    body[data-subdivision] .op-tick { width: 3.5rem; height: 3.5rem; padding: .45rem; }
+    body[data-subdivision] .op-hero-facts { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, .7fr); gap: .45rem; }
+    body[data-subdivision] .op-hero-facts div { padding: .55rem .6rem; }
+    body[data-subdivision] .op-hero-facts dd { font-size: .9rem; }
+    body[data-subdivision] .op-card { padding: 1.05rem 1rem; }
+    body[data-subdivision] .op-steps li { grid-template-columns: 2.25rem minmax(0, 1fr); gap: .75rem; }
+    body[data-subdivision] .op-steps li::before { left: 1.07rem; top: 2.35rem; }
+    body[data-subdivision] .op-steps b { width: 2.25rem; height: 2.25rem; }
+    body[data-subdivision] .op-steps time { grid-column: 2; padding-top: 0; margin-top: -.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    body[data-subdivision] :is(.op-tick circle, .op-tick path, .op-live i) { animation: none; }
+    body[data-subdivision] .op-tick path { stroke-dashoffset: 0; }
+}

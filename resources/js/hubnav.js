@@ -153,6 +153,15 @@
         const menu = doc.querySelector('.hub-menu');
         if (menu) document.querySelector('.hub-menu')?.replaceChildren(...[...menu.childNodes].map((n) => document.importNode(n, true)));
 
+        // the rider's floating "expand the delivery map" button (lives outside the page area):
+        // follow the new page's state (delivery started / moved on / finished), without
+        // re-creating it when nothing changed
+        const fabNew = doc.getElementById('activeDeliveryToast');
+        const fabOld = document.getElementById('activeDeliveryToast');
+        if (fabNew && fabOld && (fabNew.innerHTML.trim() !== fabOld.innerHTML.trim() || fabNew.className !== fabOld.className)) {
+            fabOld.replaceWith(document.importNode(fabNew, true));
+        }
+
         // server flashes (toasts) that came with the new page
         doc.querySelectorAll('[data-notify-flash]').forEach((n) => document.body.appendChild(document.importNode(n, true)));
 

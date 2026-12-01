@@ -28,6 +28,7 @@
         'resources/js/services-ui.js',
         'resources/js/quick-switch.js',
         'resources/js/map.js',
+        'resources/js/hmsearch.js',
     ])
 
     <link rel="preconnect" href="https://fonts.googleapis.com">

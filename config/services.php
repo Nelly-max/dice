@@ -68,6 +68,10 @@ return [
         // browser key (Maps JavaScript / Places): restrict it to the site's addresses (HTTP referrers)
         'api_key' => env('GOOGLE_MAPS_API_KEY'),
 
+        // optional Map ID (Google Cloud → Map management, JavaScript, Vector): the rider's delivery
+        // map then tilts into a driving view. Without it the map stays flat.
+        'map_id' => env('GOOGLE_MAPS_MAP_ID'),
+
         // server key for road distances at checkout (Routes API, called from PHP). A browser key
         // restricted to HTTP referrers is refused there, so use a key restricted to the server's
         // IP address. Falls back to the browser key.

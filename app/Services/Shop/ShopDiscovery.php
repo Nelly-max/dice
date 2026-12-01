@@ -108,6 +108,7 @@ abstract class ShopDiscovery
             ->leftJoin('product_variables.weight_units as wu', 'wu.id', '=', 'pi.weight_unit_id')
             ->where('t.ecommerce_access', 1)
             ->where('b.shop_status', 'open')
+            ->where(fn ($q) => $this->sellsOnline($q))
             ->where('ri.status', 'instock')
             ->whereNotNull('ri.retail_price')
             ->select([
@@ -144,6 +145,24 @@ abstract class ShopDiscovery
     }
 
     /**
+     * Extra rules a shop (alias b) must meet to sell online. None by default; Liquor Hub
+     * adds its licence check (App\Services\LiquorHub\ShopDiscovery).
+     */
+    protected function sellsOnline(Builder $query): void
+    {
+    }
+
+    /** Can this shop take an online order right now (open, plus the shop's own rules)? */
+    public function canSellOnline(string $businessAccount): bool
+    {
+        return DB::connection(static::CONNECTION)->table('business as b')
+            ->where('b.account', $businessAccount)
+            ->where('b.shop_status', 'open')
+            ->where(fn ($q) => $this->sellsOnline($q))
+            ->exists();
+    }
+
+    /**
      * Apply the buyer's shop / location rules to a catalogue() query.
      */
     public function restrict(Builder $query, array $context): Builder
@@ -172,6 +191,33 @@ abstract class ShopDiscovery
             ->selectRaw("{$sql} AS distance_meters", $bindings);
     }
 
+    /**
+     * The same product at a shop this buyer CAN order from, for an item page they can't use
+     * (e.g. they opened it before setting their location and the shop is too far). Only shops
+     * whose plan has a premium listing (tariffs.premium_listing) are offered, and one of them is
+     * picked at random so every premium shop gets an equal chance (one draw per shop, however
+     * many rows it has). Shops with the same size are drawn from first; otherwise any size.
+     * Null when no such shop has the product.
+     */
+    public function alternative(int $productId, int $itemId, array $context): ?object
+    {
+        $rows = $this->restrict($this->catalogue(), $context)
+            ->where('ri.product_id', $productId)
+            ->where('t.premium_listing', 1)
+            ->limit(500)
+            ->get();
+
+        $sameSize = $rows->filter(fn ($r) => (int) $r->item_id === $itemId);
+        $pool = $sameSize->isNotEmpty() ? $sameSize : $rows;
+        if ($pool->isEmpty()) {
+            return null;
+        }
+
+        $shop = $pool->pluck('business_account')->unique()->random();
+
+        return $pool->where('business_account', $shop)->sortBy('retail_price')->first();
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Radius
@@ -195,6 +241,7 @@ abstract class ShopDiscovery
             ->join('tariffs as t', 't.id', '=', 'bs.tariff_id')
             ->where('t.ecommerce_access', 1)
             ->where('b.shop_status', 'open')
+            ->where(fn ($q) => $this->sellsOnline($q))
             ->whereNotNull('b.latitude')
             ->whereNotNull('b.longitude')
             ->whereExists(function ($query) {
@@ -238,6 +285,7 @@ abstract class ShopDiscovery
             ->join('tariffs as t', 't.id', '=', 'bs.tariff_id')
             ->where('t.ecommerce_access', 1)
             ->where('b.shop_status', 'open')
+            ->where(fn ($q) => $this->sellsOnline($q))
             ->whereNotNull('b.latitude')
             ->whereNotNull('b.longitude')
             ->whereExists(function ($query) {

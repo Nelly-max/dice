@@ -23,7 +23,9 @@
     ];
     if ($delivery->cancelled_at) $steps[] = ['Cancelled', $delivery->cancelled_at, 'fa-solid fa-ban'];
 
-    $mapLink = fn ($lat, $lng) => ($lat && $lng) ? 'https://www.google.com/maps/dir/?api=1&destination=' . $lat . ',' . $lng : null;
+    // Directions open the in-app delivery map (/hub/navigate/{id}), which routes the rider to the shop or the
+    // customer by the delivery's stage and has "Open in Google Maps" (Hub/deliveryMap)
+    $mapLink = fn ($lat, $lng) => ($lat && $lng) ? url('/hub/navigate/' . $delivery->id) : null;
     $note = trim((string) ($order->delivery_note ?? '')) ?: null;
 @endphp
 <div class="hub-content no-sidebar hd-page">
@@ -69,7 +71,7 @@
                         <strong>{{ $delivery->pickup_name ?? 'Shop' }}</strong>
                         <span class="hd-actions">
                             @if ($delivery->pickup_phone)<a href="tel:{{ $delivery->pickup_phone }}"><i class="fa-solid fa-phone" aria-hidden="true"></i> {{ $delivery->pickup_phone }}</a>@endif
-                            @if ($u = $mapLink($delivery->pickup_latitude, $delivery->pickup_longitude))<a href="{{ $u }}" target="_blank" rel="noopener"><i class="fa-solid fa-diamond-turn-right" aria-hidden="true"></i> Directions</a>@endif
+                            @if ($u = $mapLink($delivery->pickup_latitude, $delivery->pickup_longitude))<a href="{{ $u }}"><i class="fa-solid fa-diamond-turn-right" aria-hidden="true"></i> Directions</a>@endif
                         </span>
                     </div>
                 </li>
@@ -80,7 +82,7 @@
                         <strong>{{ $delivery->customer_name ?? 'Customer' }}</strong>
                         <span class="hd-actions">
                             @if ($active && $delivery->customer_phone)<a href="tel:{{ $delivery->customer_phone }}"><i class="fa-solid fa-phone" aria-hidden="true"></i> {{ $delivery->customer_phone }}</a>@endif
-                            @if ($active && ($u = $mapLink($delivery->dropoff_latitude, $delivery->dropoff_longitude)))<a href="{{ $u }}" target="_blank" rel="noopener"><i class="fa-solid fa-diamond-turn-right" aria-hidden="true"></i> Directions</a>@endif
+                            @if ($active && ($u = $mapLink($delivery->dropoff_latitude, $delivery->dropoff_longitude)))<a href="{{ $u }}"><i class="fa-solid fa-diamond-turn-right" aria-hidden="true"></i> Directions</a>@endif
                         </span>
                     </div>
                 </li>

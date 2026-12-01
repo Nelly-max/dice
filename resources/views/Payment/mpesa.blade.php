@@ -31,7 +31,7 @@
     <div class="px-layout"
          id="payment-container"
          data-invoice-uuid="{{ $invoice->uuid }}"
-         data-status-url="{{ route('payment.status', $invoice->uuid) }}"
+         data-status-url="{{ route('payment.status', $invoice->uuid, false) }}"
          data-total="{{ $total }}"
          data-paid="{{ $paid }}">
 
@@ -81,7 +81,7 @@
 
                 <button type="button" id="stkPushBtn" class="cx-btn cx-btn--primary px-send"
                         data-invoice-id="{{ $invoice->id }}"
-                        data-stk-url="{{ route('payment.mpesa.stk') }}">
+                        data-stk-url="{{ route('payment.mpesa.stk', [], false) }}">
                     <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
                     <span>Send prompt · <b data-pay-balance>KES {{ number_format($balance) }}</b></span>
                 </button>

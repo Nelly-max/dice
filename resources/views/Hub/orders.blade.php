@@ -54,7 +54,7 @@
                 <tbody id="ordersTableBody">
                     @forelse ($orders as $order)
                         @php $orderStatus = $order->status ?? 'pending'; @endphp
-                        <tr data-href="#" class="order-row">
+                        <tr data-href="{{ route('hub.orders.show', $order->uuid) }}" class="order-row">
                             <td data-label="Order"><strong>{{ $order->order_id }}</strong></td>
                             <td data-label="Invoice">{{ $order->checkoutInvoice?->invoice_number ?? '—' }}</td>
                             <td data-label="Date" data-value="{{ $order->placed_at?->timestamp ?? 0 }}">
@@ -73,7 +73,7 @@
                             </td>
                             <td data-label="Delivery note" class="is-wrap">{{ $order->delivery_note ?? '—' }}</td>
                             <td class="emptyBack is-action" title="View">
-                                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                                <a href="{{ route('hub.orders.show', $order->uuid) }}" aria-label="View order {{ $order->order_id }}"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
                             </td>
                         </tr>
                     @empty

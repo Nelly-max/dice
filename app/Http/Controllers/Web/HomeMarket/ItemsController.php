@@ -96,11 +96,10 @@ class ItemsController extends Controller
             ->where('ri.id', $inventoryId)
             ->first();
 
-        abort_if(
-            !$product,
-            404,
-            'This item could not be found or is not available from your shop or delivery area.'
-        );
+        // not available to this buyer: the same item from a shop near them, or a friendly page
+        if (!$product) {
+            return $this->itemElsewhere($inventoryId, $context);
+        }
 
         $product = $this->presenter->present($product);
 

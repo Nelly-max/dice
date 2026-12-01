@@ -399,7 +399,11 @@ public function updateRider(Request $request)
             'back_photo' => 'required|' . $photo,
             'logbook_photo' => 'nullable|' . $photo,
 
+            // the rider terms (incl. the 10% service fee on each delivery) must be agreed to
+            'accept_terms' => 'accepted',
+
         ], [
+            'accept_terms.accepted' => 'Please read the rider terms and tick the box to agree before applying.',
             '*.uploaded' => 'The :attribute could not be uploaded. Please choose a smaller photo (under 5 MB).',
             '*.max'      => 'The :attribute must be under 5 MB.',
             '*.mimes'    => 'The :attribute must be a JPG, PNG or WebP photo.',
@@ -804,11 +808,21 @@ public function updateRider(Request $request)
 
 
 
+        // welcome email from the team: what happens next, the terms in short, how payment works
+        // (App\Mail\RiderWelcome, sent from config('mail.team')); a mail problem never stops the application
+        try {
+            $rider = Rider::where('customer_id', Auth::guard('customer')->id())->first();
+            \Illuminate\Support\Facades\Mail::to($validated['email'], $validated['name'])
+                ->send(new \App\Mail\RiderWelcome($validated['name'], $rider?->rider_account, $validated['mpesa_number']));
+        } catch (\Throwable $e) {
+            Log::warning('Rider welcome email not sent', ['email' => $validated['email'], 'error' => $e->getMessage()]);
+        }
+
         return redirect()
             ->route('hub.account.rider.index')
             ->with(
                 'success',
-                'Your rider application has been submitted. We will review it shortly.'
+                'Your rider application has been submitted. We will review it shortly. Check your email for the details.'
             );
 
     }
@@ -1017,6 +1031,9 @@ public function updateRider(Request $request)
         $request = DeliveryRiderRequest::with('delivery')
             ->where('rider_id', $rider->id)
             ->where('status', 'pending')
+            // only a request the rider can still answer (an expired one used to come back on
+            // every check and the card closed at once: "Expired")
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
             ->latest()
             ->first();
 
@@ -1120,13 +1137,57 @@ public function updateRider(Request $request)
                 */
 
                 'expires_at' =>
-                    $request->expires_at
+                    $request->expires_at,
+
+                // seconds left by the server's clock (the phone's clock may be off)
+                'expires_in' =>
+                    $request->expires_at ? max(0, now()->diffInSeconds($request->expires_at, false)) : null,
+
+                // for the request card: how far the shop is from the rider, the trip to the
+                // customer, and the customer's area (no exact address before accepting)
+                ...$this->requestDistances($request->delivery, $rider),
 
             ]
 
         ]);
     }
 
+
+    /** distances for the request card (km, one decimal; null when a point is unknown) */
+    private function requestDistances(Delivery $delivery, Rider $rider): array
+    {
+        $road = 1.3;   // straight line → roads, roughly, in town
+        $km = fn (?float $m) => $m === null ? null : round($m * $road / 1000, 1);
+
+        $pickup = $delivery->pickup_latitude && $delivery->pickup_longitude;
+        $dropoff = $delivery->dropoff_latitude && $delivery->dropoff_longitude;
+
+        $here = rescue(fn () => RiderLocation::where('rider_id', $rider->id)->latest('last_seen')->first(), null, false);
+        $toShop = ($here && $pickup)
+            ? $this->metersBetween((float) $here->latitude, (float) $here->longitude, (float) $delivery->pickup_latitude, (float) $delivery->pickup_longitude)
+            : null;
+        $trip = $delivery->distance_km !== null && $delivery->distance_km !== ''
+            ? round((float) $delivery->distance_km, 1)
+            : (($pickup && $dropoff) ? $km($this->metersBetween((float) $delivery->pickup_latitude, (float) $delivery->pickup_longitude, (float) $delivery->dropoff_latitude, (float) $delivery->dropoff_longitude)) : null);
+
+        $area = rescue(function () use ($delivery) {
+            $orderId = \App\Models\Customer\OrderBusiness::whereKey($delivery->order_id)->value('order_id');
+            $place = $orderId ? \App\Models\Customer\OrderCustomerDetail::where('order_id', $orderId)->value('delivery_location') : null;
+            // just the area: the last part of "County, Town > Place" style locations
+            $place = trim((string) $place);
+            if ($place === '') return null;
+            $parts = preg_split('/\s*[>,]\s*/', $place);
+            return end($parts) ?: $place;
+        }, null, false);
+
+        return [
+            'to_pickup_km' => $km($toShop),
+            'trip_km' => $trip,
+            'total_km' => ($toShop !== null && $trip !== null) ? round($km($toShop) + $trip, 1) : null,
+            'dropoff_area' => $area,
+            'customer_name' => $delivery->customer_name ? strtok($delivery->customer_name, ' ') : null,
+        ];
+    }
 
     public function acceptDelivery($id)
     {
@@ -1173,6 +1234,8 @@ public function updateRider(Request $request)
             $request = DeliveryRiderRequest::where('id', $id)
                 ->where('rider_id', $rider->id)
                 ->where('status', 'pending')
+                // not one that has run out (another rider may be asked by now)
+                ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -1241,6 +1304,101 @@ public function updateRider(Request $request)
      * A delivery is considered active when it belongs to this rider
      * and has not been delivered, completed, or canceled.
      */
+
+    /**
+     * Where one of the rider's deliveries is up to (the delivery map checks this every few
+     * seconds, e.g. to see when the shop has handed the order over).
+     */
+    public function deliveryState(Delivery $delivery)
+    {
+        $rider = $this->rider();
+        abort_unless($rider && $delivery->rider_account === $rider->rider_account, 403);
+
+        return response()->json([
+            'success' => true,
+            'id' => $delivery->id,
+            'status' => $delivery->status,
+            'arrived_shop_at' => $delivery->arrived_shop_at?->toIso8601String(),
+            'picked_up_at' => $delivery->picked_up_at?->toIso8601String(),
+            'delivered_at' => $delivery->delivered_at?->toIso8601String(),
+        ]);
+    }
+
+    /**
+     * The rider hands the order to the customer: the delivery is done.
+     * Allowed once picked up (picked_up / on_transit) and within 300 m of the drop-off by the
+     * rider's last reported position. Marks the shop's part of the order delivered, and the order
+     * itself once every shop's part is delivered.
+     */
+    public function completeDelivery(Request $request, Delivery $delivery)
+    {
+        $nearMeters = 300;   // GPS on a phone can be 50–150 m off near buildings
+
+        $rider = $this->rider();
+        if (!$rider || $delivery->rider_account !== $rider->rider_account) {
+            return response()->json(['success' => false, 'message' => 'This delivery is not assigned to you.'], 403);
+        }
+
+        if (in_array($delivery->status, ['delivered', 'completed'], true)) {
+            return response()->json(['success' => true, 'message' => 'Already delivered.', 'status' => $delivery->status]);
+        }
+
+        if (!in_array($delivery->status, ['picked_up', 'on_transit', 'delivering'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pick the order up before delivering it.',
+                'status' => $delivery->status,
+            ], 422);
+        }
+
+        // close enough to the customer (by the last position the phone sent)
+        $here = RiderLocation::where('rider_id', $rider->id)->latest('last_seen')->first();
+        if ($here && $delivery->dropoff_latitude && $delivery->dropoff_longitude) {
+            $meters = $this->metersBetween((float) $here->latitude, (float) $here->longitude, (float) $delivery->dropoff_latitude, (float) $delivery->dropoff_longitude);
+            if ($meters > $nearMeters) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You are about ' . ($meters >= 1000 ? round($meters / 1000, 1) . ' km' : round($meters) . ' m') . ' from the drop-off. Get closer to deliver.',
+                    'distance_m' => round($meters),
+                ], 422);
+            }
+        }
+
+        DB::connection($delivery->getConnectionName())->transaction(function () use ($delivery) {
+            $now = now();
+
+            $delivery->update(['status' => 'delivered', 'delivered_at' => $now]);
+
+            // the shop's part of the order (deliveries.order_id = order_businesses.id)
+            $part = \App\Models\Customer\OrderBusiness::whereKey($delivery->order_id)->first();
+            if ($part) {
+                $part->update(['status' => 'delivered', 'delivered_at' => $part->delivered_at ?? $now]);
+
+                // the whole order, once every shop's part has been delivered
+                $open = \App\Models\Customer\OrderBusiness::where('order_id', $part->order_id)->whereNull('delivered_at')->exists();
+                if (!$open) {
+                    \App\Models\Customer\Order::whereKey($part->order_id)->update(['status' => 'delivered', 'completed_at' => $now]);
+                }
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Delivered. Well done!',
+            'status' => 'delivered',
+        ]);
+    }
+
+    /** straight-line distance in metres */
+    private function metersBetween(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $r = 6371000;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+
+        return 2 * $r * atan2(sqrt($a), sqrt(1 - $a));
+    }
 
     public function activeDelivery()
     {
@@ -1321,13 +1479,7 @@ public function updateRider(Request $request)
             ],
 
             'navigate_url' =>
-                route(
-                    'rider.navigate',
-                    [
-                        'delivery' =>
-                            $delivery->id
-                    ]
-                )
+                url('/hub/navigate/' . $delivery->id)
 
         ]);
 

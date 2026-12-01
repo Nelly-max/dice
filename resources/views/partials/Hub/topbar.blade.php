@@ -6,7 +6,7 @@
     // most specific first
     $titles = [
         'hub.index'                     => 'Dashboard',
-        'hub.orders'                    => 'Orders',
+        'hub.orders*'                   => 'Orders',
         'hub.referral*'                 => 'Referrals',
         'hub.deliveries*'               => 'Deliveries',
         'hub.account.finance'           => 'Finance',

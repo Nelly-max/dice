@@ -63,6 +63,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // the public address of the site, for links people share (a professional's page on TikTok etc.)
+    'public_url' => env('PUBLIC_SITE_URL', 'https://smartmarket.co.ke'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

@@ -93,11 +93,6 @@ class Order extends Model
         );
     }
 
-    public function orderPlaced(Order $order)
-    {
-        return view('orders.placed', compact('order'));
-    }
-
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class, 'order_id');
