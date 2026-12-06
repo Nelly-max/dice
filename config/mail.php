@@ -124,4 +124,13 @@ return [
         'name' => env('MAIL_TEAM_NAME', 'Smart Market Team'),
     ],
 
+    /*
+    | The customer address: order emails (e.g. App\Mail\OrderPlaced) come from it and replies
+    | go to it. The mail server must allow sending as this address.
+    */
+    'info' => [
+        'address' => env('MAIL_INFO_ADDRESS', 'info@smartmarket.co.ke'),
+        'name' => env('MAIL_INFO_NAME', 'Smart Market'),
+    ],
+
 ];

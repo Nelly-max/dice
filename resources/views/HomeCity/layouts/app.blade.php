@@ -7,7 +7,7 @@
     <title>Smart Market · @yield('title', 'Home City')</title>
 
     {{-- Same page structure as Home Market: homemarket-ui.css styles it and tokens.css gives
-         Home City its teal (body[data-subdivision="home-city"]). services-ui.css adds the listing
+         Home City its indigo (body[data-subdivision="home-city"]). services-ui.css adds the listing
          page pieces (photos, units, lister). Order matters: shared files first. --}}
     @vite([
         'resources/css/reused.css',

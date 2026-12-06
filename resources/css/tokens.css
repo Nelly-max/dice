@@ -247,19 +247,19 @@ body:is([data-subdivision="cooking-gas"], [data-subdivision="gas"]).dark-mode {
     --before-color1: #232323;
 }
 
-/* ---------- Home City: deep teal. Same page structure as Home Market (homemarket-ui.css). ---------- */
+/* ---------- Home City: indigo (#4f46e5). Same page structure as Home Market (homemarket-ui.css). ---------- */
 body[data-subdivision="home-city"] {
-    --ink: #10201e;
-    --ink-soft: #52665f;
-    --line: #d5e5e1;
-    --surface-tint: #f2f8f7;
-    --shadow-card: 0 1px 2px rgba(16, 32, 30, .06), 0 8px 22px rgba(16, 32, 30, .07);
+    --ink: #15172b;
+    --ink-soft: #5a5f7a;
+    --line: #e0e1f3;
+    --surface-tint: #f5f5fd;
+    --shadow-card: 0 1px 2px rgba(21, 23, 43, .06), 0 8px 22px rgba(21, 23, 43, .07);
 
-    --line-strong: #0f766e;
-    --accent: #0f766e;
-    --accent-strong: #0b5f58;   /* text and prices on white */
-    --accent-tint: #dff3f0;
-    --accent-line: #a7dcd4;
+    --line-strong: #4f46e5;
+    --accent: #4f46e5;
+    --accent-strong: #4338ca;   /* text and prices on white */
+    --accent-tint: #eef0ff;
+    --accent-line: #c7cbfa;
     --on-accent: #ffffff;
 
     --primary: var(--accent);
@@ -267,7 +267,7 @@ body[data-subdivision="home-city"] {
     --best-color: var(--accent);
     --theme-clr: var(--accent);
     --theme-bgclr: var(--accent);
-    --before-color: #5eead4;
+    --before-color: #a5b4fc;
     --before-color1: var(--accent-tint);
     --light-card-bg: var(--accent-tint);
     --bg-color: var(--surface-tint);
@@ -276,26 +276,26 @@ body[data-subdivision="home-city"] {
 }
 
 body[data-subdivision="home-city"].dark-mode {
-    --accent: #14b8a6;
-    --on-accent: #04201d;
+    --accent: #818cf8;
+    --on-accent: #12133a;
     --primary: var(--accent);
     --hold: var(--accent);
     --best-color: var(--accent);
 
-    --ink: #ebf5f3;
-    --ink-soft: #a0b5b0;
+    --ink: #eceefb;
+    --ink-soft: #a6aac6;
     --line: #333333;
-    --line-strong: #2dd4bf;
+    --line-strong: #a5b4fc;
     --surface: #1a1a1a;
     --surface-tint: #000000;
-    --accent-tint: #0f2c29;
-    --accent-strong: #5eead4;
-    --accent-line: #1d4a45;
+    --accent-tint: #1e1f45;
+    --accent-strong: #a5b4fc;
+    --accent-line: #34368a;
     --inverse-bg: #2e2e2e;
     --shadow-card: 0 1px 2px rgba(0, 0, 0, .5);
 
     --bg-color: #000000;
-    --light-card-bg: #0f2c29;
+    --light-card-bg: #1e1f45;
     --before-color: #333333;
     --before-color1: #232323;
 }

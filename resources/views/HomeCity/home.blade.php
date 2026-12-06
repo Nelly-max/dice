@@ -235,7 +235,7 @@
 
         <div class="info-bar">
             <a href="{{ route('homecity.index', ['type' => 'rent']) }}" class="info">
-                <i class="fa-solid fa-key" style="--icon: #0f766e" aria-hidden="true"></i>
+                <i class="fa-solid fa-key" style="--icon: #4f46e5" aria-hidden="true"></i>
                 <div class="info-txt">
                     <h3>Homes to rent</h3>
                     <h4>See vacant units first</h4>

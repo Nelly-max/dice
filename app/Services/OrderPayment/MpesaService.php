@@ -13,7 +13,11 @@ class MpesaService
      */
     public function baseUrl(): string
     {
-        return 'https://' . config('mpesa.env') . '.safaricom.co.ke';
+        // sandbox -> sandbox.safaricom.co.ke, production -> api.safaricom.co.ke
+        // (the old 'https://' . env . '.safaricom.co.ke' gave production.safaricom.co.ke)
+        return config('mpesa.env') === 'production'
+            ? 'https://api.safaricom.co.ke'
+            : 'https://sandbox.safaricom.co.ke';
     }
 
     /**

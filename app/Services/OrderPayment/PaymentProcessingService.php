@@ -5,6 +5,9 @@ namespace App\Services\OrderPayment;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+
+use App\Mail\OrderPlaced;
 
 use App\Models\Customer\CheckoutInvoice;
 use App\Models\Customer\CheckoutItem;
@@ -93,7 +96,9 @@ class PaymentProcessingService
      */
     private function createOrder(CheckoutInvoice $invoice): Order
     {
-        $order = DB::connection('customer')->transaction(function () use ($invoice) {
+        $isNew = false;   // only a newly placed order is announced (payments can be confirmed twice)
+
+        $order = DB::connection('customer')->transaction(function () use ($invoice, &$isNew) {
 
             /**
              * Determine the order payment status.
@@ -127,6 +132,8 @@ class PaymentProcessingService
                 ->first();
 
             if (! $order) {
+
+                $isNew = true;
 
                 $order = new Order();
 
@@ -281,21 +288,43 @@ class PaymentProcessingService
 
         /*
         |--------------------------------------------------------------------------
-        | Notify Customer on Sms
+        | Tell the customer: SMS + email (from info@smartmarket.co.ke)
         |--------------------------------------------------------------------------
+        | Once per order, after the response has gone out (an M-Pesa callback must answer
+        | quickly), and never failing the order: a failure is only logged.
         */
+        if ($isNew) {
+            $orderId = $order->id;
 
-        // try {
+            dispatch(static function () use ($orderId) {
+                $order = Order::with('customer')->find($orderId);
+                if (! $order) {
+                    return;
+                }
 
-        // $this->notificationService->orderPlaced($order);
+                try {
+                    app(CustomerSMSNotificationService::class)->orderPlaced($order);
+                } catch (\Throwable $e) {
+                    Log::error('Failed to send order placed SMS.', [
+                        'order_id' => $order->order_id,
+                        'error'    => $e->getMessage(),
+                    ]);
+                }
 
-        // } catch (\Throwable $e) {
+                $email = trim((string) $order->customer?->email);
+                if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    try {
+                        Mail::to($email, $order->customer->name)->send(new OrderPlaced($order));
+                    } catch (\Throwable $e) {
+                        Log::error('Failed to send order placed email.', [
+                            'order_id' => $order->order_id,
+                            'error'    => $e->getMessage(),
+                        ]);
+                    }
+                }
+            })->afterResponse();
+        }
 
-        //     Log::error('Failed to send order placed SMS.', [
-        //         'order_id' => $order->order_id,
-        //         'error'    => $e->getMessage(),
-        //     ]);
-        // }
         return $order;
     }
 

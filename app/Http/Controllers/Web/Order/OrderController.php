@@ -53,8 +53,9 @@ class OrderController extends Controller
      * steps: when each step happened (null = not yet): confirmed, ready (a shop accepted),
      * rider (picked up / dispatched), delivered.
      * groups (withItems): per shop: name, status, items [name, image, quantity, unit_price, subtotal].
+     * Also used by the "order placed" email (App\Mail\OrderPlaced).
      */
-    private function details(Order $order, bool $withItems = false): array
+    public function details(Order $order, bool $withItems = false): array
     {
         $order->loadMissing('checkoutInvoice');
 
