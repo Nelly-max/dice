@@ -19,7 +19,7 @@ class ProductItem extends Model
         'product_id', 'code', 'dimension_id', 'material_type_id',
         'special_requirement_id', 'weight_value', 'weight_unit_id',
         'size_value', 'quantity_unit_id', 'packaging_id', 'pieces', 'barcode',
-        'sell_by', 'approx_pieces',
+        'sell_by', 'approx_pieces', 'size_grade',
     ];
 
     // Relations to products

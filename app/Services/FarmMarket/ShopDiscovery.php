@@ -13,5 +13,5 @@ class ShopDiscovery extends \App\Services\Shop\ShopDiscovery
 
     protected const STOCKABLE = 'farm_inventory';
 
-    protected const EXTRA_COLUMNS = ['p.is_organic', 'pi.sell_by', 'pi.approx_pieces'];
+    protected const EXTRA_COLUMNS = ['p.is_organic', 'pi.sell_by', 'pi.approx_pieces', 'pi.size_grade'];
 }

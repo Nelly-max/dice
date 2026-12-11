@@ -147,6 +147,11 @@ class RetailInventory extends Model
             $parts[] = $packaging;
         }
 
+        // Farm Market: size grade (Small, Medium, Large ...)
+        if ($this->item?->size_grade) {
+            array_unshift($parts, $this->item->size_grade);
+        }
+
         if (!empty($parts)) {
             return $productName . ' (' . implode(', ', $parts) . ')';
         }

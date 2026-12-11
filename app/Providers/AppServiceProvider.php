@@ -18,6 +18,32 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
+     * The mobile app's API (routes/api.php, /api/v1): sign-in tokens in the customer database
+     * and request limits. Skipped until Laravel Sanctum is installed (composer require
+     * laravel/sanctum), so the website keeps working either way.
+     */
+    private function mobileApi(): void
+    {
+        \Illuminate\Support\Facades\RateLimiter::for('mobile', function (\Illuminate\Http\Request $request) {
+            $who = (class_exists(\Laravel\Sanctum\Sanctum::class) ? $request->user('sanctum')?->getAuthIdentifier() : null)
+                ?? $request->header('X-Device-Id')
+                ?? $request->ip();
+
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute(max(30, (int) config('mobile.rate_per_minute', 180)))
+                ->by('mobile|' . $who);
+        });
+
+        // sign-in, sign-up, password codes, closing the account: per network address
+        \Illuminate\Support\Facades\RateLimiter::for('mobile-auth', function (\Illuminate\Http\Request $request) {
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('mobile-auth|' . $request->ip());
+        });
+
+        if (class_exists(\Laravel\Sanctum\Sanctum::class)) {
+            \Laravel\Sanctum\Sanctum::usePersonalAccessTokenModel(\App\Models\Customer\PersonalAccessToken::class);
+        }
+    }
+
+    /**
      * Bootstrap any application services.
      */
     public function boot(): void
@@ -44,6 +70,8 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Relation::morphMap(config('stockables', []));
+
+        $this->mobileApi();
 
         // Logo and name of the current subdivision, shared with every view.
         View::composer('*', function ($view) {

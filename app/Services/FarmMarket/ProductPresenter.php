@@ -16,6 +16,20 @@ class ProductPresenter extends \App\Services\Shop\ProductPresenter
     }
 
     /**
+     * "Large · 30pcs": the size grade (Small, Medium, Large ...) before the shared label.
+     */
+    public function variantLabel(object $row): string
+    {
+        $label = parent::variantLabel($row);
+
+        if (!empty($row->size_grade)) {
+            $label = trim($row->size_grade . ' · ' . $label, ' ·');
+        }
+
+        return $label;
+    }
+
+    /**
      * Farm Market: what the price is for - "/kg", "/500 g", "/bunch", "/30 pcs".
      */
     public function perLabel(object $row): ?string
