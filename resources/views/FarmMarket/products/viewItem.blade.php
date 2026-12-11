@@ -41,6 +41,7 @@
                     data-image-url="{{ $galleryImg->image_url }}"
                     data-price="{{ $galleryImg->retail_price }}"
                     data-variant-label="{{ $galleryImg->variant_label }}"
+                    data-per-label="{{ $galleryImg->per_label ?? '' }}"
                 >
 
                     <span class="sit-pic">
@@ -84,9 +85,8 @@
             <!-- Pricing -->
             <span>
             <h3 class="js-final-price">Ksh {{ number_format($product->final_price, 0) }}</h3>
-            @if (!empty($product->per_label))
-                <h5 style="opacity:.75;">{{ $product->per_label }}</h5>
-            @endif
+            {{-- "/kg", "/500 g", "/bunch": updated with the size picked (reused.js) --}}
+            <h5 class="js-per-label" style="opacity:.75;{{ empty($product->per_label) ? ' display:none;' : '' }}">{{ $product->per_label }}</h5>
 
             <?php $displayStyle = (isset($product) && $product->has_discount) ? 'inline-flex' : 'none'; ?>
 

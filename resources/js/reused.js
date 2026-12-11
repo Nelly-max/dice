@@ -203,6 +203,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const variantLabel = document.querySelector('.js-variant-label');
         const packagingName = document.querySelector('.js-packaging-name');
+        const perLabel = document.querySelector('.js-per-label');
 
         const finalPriceDisplay = document.querySelector('.js-final-price');
         const originalPriceDisplay = document.querySelector('.js-original-price');
@@ -253,6 +254,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 if (discountPercentage) {
                     discountPercentage.textContent = targetDiscountPct;
+                }
+
+                // Farm Market: what the price is for ("/kg", "/500 g") follows the size picked
+                if (perLabel && this.hasAttribute('data-per-label')) {
+                    const targetPerLabel = this.getAttribute('data-per-label') || '';
+                    perLabel.textContent = targetPerLabel;
+                    perLabel.style.display = targetPerLabel ? '' : 'none';
                 }
 
                 if (packagingName) {
