@@ -290,7 +290,7 @@
     
                             <div class="required-input">
                                 {{-- Town --}}
-                                @include('partials.Hub.picker', ['name' => 'town_id', 'label' => 'Town', 'options' => [], 'value' => old('town_id'), 'required' => true])
+                                @include('partials.Hub.picker', ['name' => 'town_id', 'label' => 'Town', 'options' => [], 'value' => old('town_id'), 'required' => false])
                                 <h6 class="required">*</h6>
     
                             </div>
@@ -360,7 +360,8 @@
     
                                     <input type="file"
                                            name="passport_photo"
-                                           accept="image/*">
+                                           accept="image/*"
+                                           required>
     
                                 </label>
     

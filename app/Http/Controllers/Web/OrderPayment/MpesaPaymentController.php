@@ -30,6 +30,10 @@ class MpesaPaymentController extends Controller
     ) {}
 
 
+    /**
+     * Send the M-Pesa prompt. The hub sends it (it holds the M-Pesa keys and receives every
+     * callback: App\Services\OrderPayment\HubPay); the answer is passed back unchanged.
+     */
     public function stkPush(Request $request)
     {
         // Strip all spaces from the phone input before validation runs
@@ -43,174 +47,33 @@ class MpesaPaymentController extends Controller
             'invoice_id' => ['required', 'integer', 'exists:customer.checkout_invoices,id'],
             'phone' => [
                 'required',
-                'regex:/^(?:\+254|254|0)?7\d{8}$/'
+                'regex:/^(?:\+254|254|0)?(7|1)\d{8}$/'
             ],
         ]);
 
         $invoice = CheckoutInvoice::findOrFail($request->invoice_id);
 
-        if ($invoice->payment_status === 'paid') {
+        // only the customer who made the invoice
+        if (auth('customer')->check() && (int) $invoice->customer_id !== (int) auth('customer')->id()) {
+            abort(404);
+        }
+
+        if ($invoice->status === 'order-placed') {
             return response()->json([
                 'success' => false,
                 'message' => 'This invoice has already been paid.',
             ], 422);
         }
 
-        try {
+        [$status, $body] = app(\App\Services\OrderPayment\HubPay::class)->stk($invoice->id, $request->phone);
 
-            $token = $this->mpesa->generateAccessToken();
-
-            $timestamp = $this->mpesa->generateTimestamp();
-
-            $password = $this->mpesa->generatePassword($timestamp);
-
-            $phone = $this->mpesa->formatPhoneNumber($request->phone);
-
-            $amount = $this->mpesa->formatAmount($invoice->total_amount);
-
-            /**
-             * Create pending transaction
-             */
-            $transaction = MpesaTransactionOrder::create([
-
-                'checkout_invoice_id' => $invoice->id,
-
-                'payment_account' => $invoice->payment_account,
-
-                'phone' => $phone,
-
-                'amount' => $amount,
-
-                'payment_method' => 'stk_push',
-
-                'payment_status' => 'pending',
-            ]);
-
-            $payload = [
-
-                'BusinessShortCode' => config('mpesa.shortcode'),
-
-                'Password' => $password,
-
-                'Timestamp' => $timestamp,
-
-                'TransactionType' => 'CustomerPayBillOnline',
-
-                'Amount' => $amount,
-
-                'PartyA' => $phone,
-
-                'PartyB' => config('mpesa.shortcode'),
-
-                'PhoneNumber' => $phone,
-
-                // {MPESA_CALLBACK_BASE}/pay/hook/stk/{MPESA_CALLBACK_SECRET} (config('mpesa.callback_url') doesn't exist,
-                // so this was sending an empty address: "Invalid CallBackURL")
-                'CallBackURL' => $this->mpesa->callbackUrl('stk'),
-
-                'AccountReference' => $invoice->payment_account,
-
-                'TransactionDesc' => 'Order Payment',
-
-            ];
-
-            $http = Http::acceptJson();
-
-            if (config('mpesa.env') === 'sandbox') {
-                $http = $http->withoutVerifying();
-            }
-
-            $response = $http
-                ->withToken($token)
-                ->post(
-                    'https://' . config('mpesa.env') . '.safaricom.co.ke/mpesa/stkpush/v1/processrequest',
-                    $payload
-                );
-
-            /**
-             * Save request payload
-             */
-            $transaction->update([
-                'stk_request' => $payload,
-            ]);
-
-            if (! $response->successful()) {
-
-                $transaction->update([
-
-                    'payment_status' => 'failed',
-
-                    'result_desc' => $response->body(),
-
-                ]);
-
-                Log::error('STK Push Failed', [
-
-                    'invoice_id' => $invoice->id,
-
-                    'status' => $response->status(),
-
-                    'body' => $response->body(),
-
-                    // where Safaricom was told to call back (secret hidden)
-                    'callback' => preg_replace('#/[^/]+$#', '/•••', (string) ($payload['CallBackURL'] ?? '')),
-
-                ]);
-
-                return response()->json([
-
-                    'success' => false,
-
-                    'message' => 'Unable to initiate payment.',
-
-                ], 500);
-            }
-
-            $result = $response->json();
-
-            $transaction->update([
-
-                'merchant_request_id' => $result['MerchantRequestID'] ?? null,
-
-                'checkout_request_id' => $result['CheckoutRequestID'] ?? null,
-
-                'stk_request' => array_merge(
-                    $payload,
-                    ['response' => $result]
-                ),
-
-            ]);
-
-            return response()->json([
-
-                'success' => true,
-
-                'message' => $result['CustomerMessage'] ?? 'STK Push sent successfully.',
-
-                'data' => $result,
-
-            ]);
-
-        } catch (\Throwable $e) {
-
-            Log::error('STK Push Exception', [
-
-                'invoice_id' => $invoice->id,
-
-                'message' => $e->getMessage(),
-
-            ]);
-
-            return response()->json([
-
-                'success' => false,
-
-                'message' => $e->getMessage(),
-
-            ], 500);
-        }
+        return response()->json($body, $status);
     }
 
+    /**
+     * Older prompts only (sent before the hub took over): their callbacks still come here.
+     * New prompts call back the hub (/pay/hook/stk on hub.smartmarket.co.ke).
+     */
     public function callback(Request $request)
     {
         $payload = $request->all();

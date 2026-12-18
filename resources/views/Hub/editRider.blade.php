@@ -216,7 +216,7 @@
                         <h4>Town</h4>
                         <div class="required-input">
                             {{-- towns and places are loaded for the chosen county / town (resources/js/select.js) --}}
-                            @include('partials.Hub.picker', ['name' => 'town_id', 'label' => 'Town', 'options' => [], 'value' => old('town_id', $rider->town_id ?? ''), 'required' => true])
+                            @include('partials.Hub.picker', ['name' => 'town_id', 'label' => 'Town', 'options' => [], 'value' => old('town_id', $rider->town_id ?? ''), 'required' => false])
                             <h6 class="required">*</h6>
                         </div>
                     </span>

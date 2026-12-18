@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Cache;
 class MediaGallery
 {
     /**
-     * @return array<int, array{url: string, alt: string}>
+     * @return array<int, array{url: string, alt: string, link: ?array, href: ?string}>
      */
     public function images(string $folder): array
     {
@@ -28,9 +28,14 @@ class MediaGallery
                 $files = glob($dir . '/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', GLOB_BRACE) ?: [];
                 natsort($files);
 
+                // what each picture opens when tapped (set in the hub: Home → Banners)
+                $links = \App\Support\BannerLinks::read($dir);
+
                 return array_values(array_map(fn ($file) => [
                     'url' => $base . rawurlencode(basename($file)),
                     'alt' => pathinfo($file, PATHINFO_FILENAME),
+                    'link' => $links[basename($file)] ?? null,
+                    'href' => \App\Support\BannerLinks::href($links[basename($file)] ?? null),
                 ], $files));
             }
         );

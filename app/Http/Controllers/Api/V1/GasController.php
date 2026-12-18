@@ -91,6 +91,8 @@ class GasController extends ApiController
                 'variant' => $this->sizeLabel($s->quantity->quantity ?? ''),
                 'price' => MobileShape::money($s->refill_price),
                 'was' => null,
+                // the picture of that brand + size, for the thumbnails under the main picture
+                'image' => $image($s->gas_cylinder_id, $s->gas_quantity_id),
             ])->values();
 
         // the same refill from other shops this buyer can order from

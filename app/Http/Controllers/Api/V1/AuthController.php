@@ -37,6 +37,11 @@ class AuthController extends ApiController
 {
     public function login(Request $request)
     {
+        if (!trait_exists(\Laravel\Sanctum\HasApiTokens::class)) {
+            // composer require laravel/sanctum has not been run on this server yet
+            return $this->fail('Signing in on the app is not available yet. Please try again later.', 503, 'auth_unavailable');
+        }
+
         $data = $request->validate([
             'login' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string', 'max:1024'],
@@ -75,6 +80,11 @@ class AuthController extends ApiController
 
     public function register(Request $request, CustomerRegistrar $registrar)
     {
+        if (!trait_exists(\Laravel\Sanctum\HasApiTokens::class)) {
+            // composer require laravel/sanctum has not been run on this server yet
+            return $this->fail('Signing in on the app is not available yet. Please try again later.', 503, 'auth_unavailable');
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:customer.customer_accounts,email'],
@@ -126,13 +136,17 @@ class AuthController extends ApiController
 
     public function logout(Request $request)
     {
-        $this->customer()?->currentAccessToken()?->delete();
+        $token = $this->customer()?->currentAccessToken();
+        // this phone stops getting notifications with the sign-in
+        if ($token) \App\Models\Customer\CustomerPushToken::where('personal_access_token_id', $token->id)->delete();
+        $token?->delete();
 
         return $this->ok(['signed_out' => true]);
     }
 
     public function logoutAll(Request $request)
     {
+        if ($c = $this->customer()) \App\Models\Customer\CustomerPushToken::where('customer_id', $c->id)->delete();
         $this->customer()?->tokens()->delete();
 
         return $this->ok(['signed_out' => true]);
@@ -257,13 +271,19 @@ class AuthController extends ApiController
         $customer = $this->customer();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9 \'.-]+$/'],
+            // same rule as the Hub's profile form (ProfileController::update)
+            'username' => ['nullable', 'string', 'max:15', 'regex:/^[A-Za-z0-9 ]+$/'],
             'phone_number' => ['required', 'string', 'max:20', 'regex:/^\+?[0-9 ]{9,15}$/'],
             'email' => ['required', 'email', 'max:255', 'unique:customer.customer_accounts,email,' . $customer->id],
             'gender' => ['nullable', 'in:male,female'],
             'date_of_birth' => ['nullable', 'date', 'after:1900-01-01', 'before_or_equal:' . now()->subYears(10)->toDateString()],
         ]);
 
-        $customer->fill($data)->save();
+        $customer->fill(collect($data)->except('username')->all());
+        if ($request->has('username')) {
+            $customer->username = $data['username'] ?? null;
+        }
+        $customer->save();
 
         return $this->ok($this->profile($customer->fresh()));
     }
@@ -344,6 +364,8 @@ class AuthController extends ApiController
     /** a new token for this phone + the profile */
     private function session(ApiCustomer $customer, ?string $device): array
     {
+        $this->adoptGuestCart($customer);
+
         $expires = now()->addDays(max(1, (int) config('mobile.token_days', 60)));
         $token = $customer->createToken(mb_substr($device ?: 'Smart Market app', 0, 100), ['app'], $expires);
 
@@ -352,6 +374,39 @@ class AuthController extends ApiController
             'expires_at' => $expires->toIso8601String(),
             'customer' => $this->profile($customer),
         ];
+    }
+
+    /**
+     * What this phone put in the cart before signing in moves onto the account, exactly like the
+     * website's login (Auth\AuthController): the same item already in the account's cart gets the
+     * quantities added together. The phone's session is MobileSession's per-device session.
+     */
+    private function adoptGuestCart(ApiCustomer $customer): void
+    {
+        try {
+            $sessionId = session()->getId();
+            if (!$sessionId) {
+                return;
+            }
+
+            $guestItems = \App\Models\Customer\Cart::where('session_id', $sessionId)->whereNull('user_id')->get();
+            foreach ($guestItems as $guestItem) {
+                $existing = \App\Models\Customer\Cart::where('user_id', $customer->id)
+                    ->where('stockable_id', $guestItem->stockable_id)
+                    ->where('stockable_type', $guestItem->stockable_type)
+                    ->where('business_account', $guestItem->business_account)
+                    ->first();
+
+                if ($existing) {
+                    $existing->increment('quantity', $guestItem->quantity);
+                    $guestItem->delete();
+                } else {
+                    $guestItem->update(['user_id' => $customer->id, 'session_id' => null]);
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);   // signing in never fails because of the cart
+        }
     }
 
     private function profile(ApiCustomer $c): array
@@ -369,7 +424,28 @@ class AuthController extends ApiController
             'gender' => $c->gender,
             'date_of_birth' => $c->date_of_birth?->toDateString(),
             'photo' => $photo,
+            'username' => $c->username,
             'member_since' => $c->created_at?->toIso8601String(),
+            // the chips and shortcuts on the Hub's account page: rider, marketer, professional
+            'roles' => $this->roles($c),
+        ];
+    }
+
+    /** the customer's team accounts, with their status (null = none yet) */
+    private function roles(ApiCustomer $c): array
+    {
+        $find = fn (string $model) => rescue(fn () => class_exists($model) ? $model::where('customer_id', $c->id)->first() : null, null, false);
+        $rider = $find(\App\Models\Hub\Rider::class);
+        $marketer = $find(\App\Models\Hub\Marketer::class);
+        $pro = $find(\App\Models\Hub\Professional::class);
+
+        return [
+            'rider' => $rider ? ['status' => (string) ($rider->account_status ?: 'active')] : null,
+            'marketer' => $marketer ? ['status' => 'active'] : null,
+            'professional' => $pro ? [
+                'status' => (string) $pro->account_status,
+                'label' => \App\Support\Professionals::STATUSES[$pro->account_status][0] ?? ucfirst((string) $pro->account_status),
+            ] : null,
         ];
     }
 }

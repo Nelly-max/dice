@@ -6,7 +6,10 @@
         <div class="list">
             @foreach ($slides as $slide)
                 <div class="item">
+                    {{-- tapping a slide opens what the hub linked it to (a category, a sub-category or a page) --}}
+                    @if (!empty($slide['href']))<a href="{{ $slide['href'] }}" class="bn-link" style="display: contents" aria-label="{{ $slide['link']['name'] ?? 'Open offer' }}">@endif
                     <img src="{{ $slide['url'] }}" alt="{{ $slide['alt'] }}" @unless ($loop->first) loading="lazy" @endunless>
+                    @if (!empty($slide['href']))</a>@endif
                 </div>
             @endforeach
         </div>

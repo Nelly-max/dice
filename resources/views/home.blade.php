@@ -9,12 +9,13 @@
     $mediaBase = rtrim(config('app.media_url'), '/');
 
     // slides uploaded from the hub (Home → Banners) into {MEDIA_ROOT}/img/smartMarket/Sliders; the built-in ones until then
-    $heroes = array_column(app(\App\Services\SmartMarket\MediaGallery::class)->images('Sliders'), 'url') ?: [
+    // each slide: [url, href] (href = what the hub linked the slide to, or null)
+    $heroes = app(\App\Services\SmartMarket\MediaGallery::class)->images('Sliders') ?: array_map(fn ($u) => ['url' => $u, 'href' => null], [
         asset('img/Hero_Banner_1.png'),
         asset('img/homeMarket/Hero_Banner_2.jpg'),
         asset('img/homeMarket/Hero_Banner_3.jpg'),
         asset('img/homeMarket/Hero_Banner_1.jpg'),
-    ];
+    ]);
 
     @endphp
 
@@ -40,8 +41,8 @@
     {{-- Hero slider: reused.js drives .slider .list .item, #prev / #next and .dots --}}
     <section class="slider sm-hero" aria-label="Offers">
         <div class="list">
-            @foreach ($heroes as $src)
-                <div class="item"><img src="{{ $src }}" alt="" @if (!$loop->first) loading="lazy" @endif></div>
+            @foreach ($heroes as $slide)
+                <div class="item">@if (!empty($slide['href']))<a href="{{ $slide['href'] }}" class="bn-link" style="display: contents" aria-label="{{ $slide['link']['name'] ?? 'Open offer' }}">@endif<img src="{{ $slide['url'] }}" alt="" @if (!$loop->first) loading="lazy" @endif>@if (!empty($slide['href']))</a>@endif</div>
             @endforeach
         </div>
         <div class="buttons">

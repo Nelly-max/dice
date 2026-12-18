@@ -693,6 +693,13 @@ if (!window.__uiControls) {
         watchProperty(input, 'value', label);
         new MutationObserver(label).observe(input, { attributes: true, attributeFilter: ['value', 'disabled', 'readonly', 'min', 'max'] });
 
+        // a value the picker can't read (left by the browser's autofill or form restore) is not a
+        // date: the field shows "Select a date", so it must also send nothing — an optional date
+        // of birth must never block a form
+        const dropUnreadable = () => { if (input.value && !parse(input.value)) input.value = ''; };
+        dropUnreadable();
+        input.form?.addEventListener('submit', dropUnreadable, true);
+
         label();
     }
 

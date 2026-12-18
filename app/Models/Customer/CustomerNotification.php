@@ -11,9 +11,17 @@ class CustomerNotification extends Model
 
     protected $table = 'customer_notifications';
 
-    protected $fillable = ['customer_id', 'type', 'title', 'body', 'url', 'icon', 'read_at'];
+    protected $fillable = ['customer_id', 'type', 'title', 'body', 'url', 'icon', 'read_at', 'pushed_at'];
 
-    protected $casts = ['read_at' => 'datetime'];
+    protected $casts = ['read_at' => 'datetime', 'pushed_at' => 'datetime'];
+
+    /** a new one also goes to the customer's phones, just after the page or request finishes */
+    protected static function booted(): void
+    {
+        static::created(function (CustomerNotification $n) {
+            \Illuminate\Support\defer(fn () => \App\Services\Notification\PhonePush::notification($n));
+        });
+    }
 
     public function scopeUnread($query)
     {

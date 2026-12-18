@@ -72,7 +72,8 @@
             </td></tr>
 
             <tr><td style="padding:18px 28px 26px;font-size:13px;line-height:1.6;color:#64748b;border-top:1px solid #e3ebe6;">
-                Questions about your order? Reply to this email or write to <a href="mailto:{{ $infoEmail }}" style="color:#15803d;">{{ $infoEmail }}</a>.<br>
+@php $supportTel = preg_replace('/\D/', '', config('smartmarket.contact.phone')); $supportShow = preg_replace('/^(\d{4})(\d{3})(\d{3})$/', '$1 $2 $3', $supportTel); @endphp
+                Need help with this order? Call us on <a href="tel:{{ $supportTel }}" style="color:#15803d;font-weight:bold;">{{ $supportShow }}</a> and quote order no. {{ $order->order_id }}, reply to this email or write to <a href="mailto:{{ $infoEmail }}" style="color:#15803d;">{{ $infoEmail }}</a>.<br>
                 Smart Market
             </td></tr>
         </table>

@@ -52,7 +52,9 @@ class MobileSession
         $this->syncLocation($request);
 
         // signed in with a token: the website's customer guard sees the same person
-        $user = Auth::guard('sanctum')->user();
+        // (until Laravel Sanctum is installed - composer require laravel/sanctum - nobody is signed in
+        // on the app, but browsing works)
+        $user = class_exists(\Laravel\Sanctum\Sanctum::class) ? Auth::guard('sanctum')->user() : null;
         if ($user instanceof ApiCustomer) {
             if ($user->status !== 'active' || $user->trashed()) {
                 $user->currentAccessToken()?->delete();

@@ -148,6 +148,56 @@ public function updatePhoto(Request $request)
 }
 
 /**
+ * The change password page (Account > Security > Password).
+ * Route: GET /hub/account/password (hub.account.password.edit)
+ */
+public function editPassword()
+{
+    return view('Hub.password', ['customer' => Auth::guard('customer')->user()]);
+}
+
+/**
+ * Change password from the password page, the same rules as the app (Api\V1\AuthController::changePassword).
+ * The app is signed out on every phone so it has to sign in again with the new password; this
+ * browser stays signed in. Route: PUT /hub/account/password (hub.account.password)
+ */
+public function updatePassword(Request $request)
+{
+    $customer = CustomerAccount::find(Auth::guard('customer')->id());
+    abort_unless($customer, 403);
+
+    $data = $request->validateWithBag('passwordUpdate', [
+        'current_password' => ['required', 'string'],
+        'password' => ['required', 'string', \Illuminate\Validation\Rules\Password::min(8), 'different:current_password'],
+    ], [
+        'current_password.required' => 'Enter your current password.',
+        'password.required' => 'Enter a new password.',
+        'password.min' => 'The new password needs at least 8 characters.',
+        'password.different' => 'The new password must be different from the current one.',
+    ]);
+
+    if (!\Illuminate\Support\Facades\Hash::check($data['current_password'], $customer->password)) {
+        return back()
+            ->withErrors(['current_password' => 'Your current password is not correct.'], 'passwordUpdate')
+            ->with('error', 'Password not changed.');
+    }
+
+    $customer->password = \Illuminate\Support\Facades\Hash::make($data['password']);
+    $customer->setRememberToken(\Illuminate\Support\Str::random(60));
+    $customer->save();
+
+    // sign the app out on every phone and stop push notifications to them
+    \App\Models\Customer\CustomerPushToken::where('customer_id', $customer->id)->delete();
+    $customer->tokens()->delete();
+
+    // keep this browser signed in with the new password
+    Auth::guard('customer')->login($customer);
+    $request->session()->regenerate();
+
+    return redirect()->route('hub.account.index')->with('success', 'Password changed. Your phones were signed out of the app.');
+}
+
+/**
  * Save a new profile photo under MEDIA_ROOT/img/Customer/Profiles/{account}/ and remove the
  * customer's previous one from there (never the shared default picture).
  * Returns the path stored in customer_accounts.profile_image.

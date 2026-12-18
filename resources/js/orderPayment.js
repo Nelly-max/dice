@@ -258,7 +258,10 @@ function initPaymentPage() {
 
             if (!response.ok || !data.success) {
                 console.error('STK push failed:', response.status, data);
-                throw new Error('We couldn\'t reach M-Pesa just now. Try again in a moment, or pay with Paybill.');
+                // the hub's own reason when it gave one ("already paid", "a prompt is already on its way" …)
+                throw new Error(data.message && data.message !== 'Unable to initiate payment.'
+                    ? data.message
+                    : 'We couldn\'t reach M-Pesa just now. Try again in a moment, or pay with Paybill.');
             }
 
             state.requestId = data.data?.CheckoutRequestID || 'sent';

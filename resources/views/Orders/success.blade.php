@@ -108,7 +108,7 @@
     {{-- help --}}
     <section class="op-help" aria-label="Help">
         <span class="op-help-icon" aria-hidden="true"><i class="fa-solid fa-headset"></i></span>
-        <p><b>Need help with this order?</b> Call us on <a href="tel:0741325632">0741 325 632</a> and quote order no. {{ $order->order_id }}.</p>
+        <p><b>Need help with this order?</b> Call us on <a href="tel:{{ preg_replace('/\D/', '', config('smartmarket.contact.phone')) }}">{{ preg_replace('/^(\d{4})(\d{3})(\d{3})$/', '$1 $2 $3', preg_replace('/\D/', '', config('smartmarket.contact.phone'))) }}</a> and quote order no. {{ $order->order_id }}.</p>
         <span class="op-socials">
             <a href="#" aria-label="YouTube"><i class="fa-brands fa-youtube" aria-hidden="true"></i></a>
             <a href="#" aria-label="TikTok"><i class="fa-brands fa-tiktok" aria-hidden="true"></i></a>

@@ -265,6 +265,19 @@
                 </div>
             </form>
 
+            {{-- Security: opens the password page, like Settings > Password in the app --}}
+            <div class="account-detail acct-security">
+                <div class="head-area">
+                    <h2>Security</h2>
+                    <div></div>
+                </div>
+                <a href="{{ route('hub.account.password.edit') }}" class="acct-shortcut is-security">
+                    <i class="fa-solid fa-key" aria-hidden="true"></i>
+                    <div><b>Password</b><small>Change the password you sign in with</small></div>
+                    <i class="fa-solid fa-chevron-right acct-row-go" aria-hidden="true"></i>
+                </a>
+            </div>
+
         </div>
 
     </div>

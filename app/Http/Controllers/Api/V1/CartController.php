@@ -94,7 +94,27 @@ class CartController extends ApiController
 
     public function count()
     {
-        return $this->ok(['count' => (int) Cart::forCurrent()->sum('quantity')]);
+        $rows = Cart::forCurrent()->get(['id', 'stockable_type', 'stockable_id', 'quantity']);
+
+        return $this->ok([
+            'count' => (int) $rows->sum('quantity'),
+            // what is in the cart, so item cards show "- qty +" instead of "Add to cart" (like cart.js)
+            'items' => $rows->map(fn ($r) => [
+                'key' => self::typeKey((string) $r->stockable_type) . ':' . (int) $r->stockable_id,
+                'cart_item_id' => (int) $r->id,
+                'quantity' => (int) $r->quantity,
+            ])->values(),
+        ]);
+    }
+
+    /** the app's item type ("retail_inventory"...) for a cart row's stockable_type (an alias or a class) */
+    private static function typeKey(string $type): string
+    {
+        if (str_contains($type, '\\') && method_exists(\Illuminate\Database\Eloquent\Relations\Relation::class, 'getMorphAlias')) {
+            return (string) \Illuminate\Database\Eloquent\Relations\Relation::getMorphAlias($type);
+        }
+
+        return $type;
     }
 
     private function line(Cart $item, array $sync): array

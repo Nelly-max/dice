@@ -6,7 +6,9 @@
             @foreach ($images as $image)
                 <li class="card">
                     <div class="img">
+                        @if (!empty($image['href']))<a href="{{ $image['href'] }}" class="bn-link" style="display: contents" aria-label="{{ $image['link']['name'] ?? 'Open offer' }}" draggable="false">@endif
                         <img src="{{ $image['url'] }}" alt="{{ $image['alt'] }}" draggable="false" loading="lazy">
+                        @if (!empty($image['href']))</a>@endif
                     </div>
                 </li>
             @endforeach

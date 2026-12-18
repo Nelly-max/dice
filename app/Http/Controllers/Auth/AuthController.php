@@ -106,8 +106,24 @@ class AuthController extends Controller
 
 
 
+/** an optional date typed or picked as 2001-05-17, 17/05/2001, 17-05-2001 or 17 May 2001 → Y-m-d, else null */
+private static function optionalDate($value): ?string
+{
+    $value = is_string($value) ? trim($value) : '';
+    if ($value === '') return null;
+    foreach (['Y-m-d', 'd/m/Y', 'd-m-Y', 'd.m.Y', 'j M Y', 'j F Y'] as $format) {
+        $d = \DateTime::createFromFormat('!' . $format, $value);
+        if ($d && $d->format($format) === $value) return $d->format('Y-m-d');
+    }
+    return null;
+}
+
 public function register(Request $request)
 {
+    // the date of birth is optional: read the usual ways of writing it, and treat anything that
+    // isn't a date as "not given" rather than refusing the whole sign-up
+    $request->merge(['date_of_birth' => self::optionalDate($request->input('date_of_birth'))]);
+
     $validated = $request->validate([
         'name'         => ['required', 'string', 'max:255'],
         'email'        => ['required', 'string', 'email', 'max:255', 'unique:customer.customer_accounts,email'],

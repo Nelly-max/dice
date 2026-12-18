@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer\Order;
 use App\Models\Customer\CheckoutInvoice;
 use App\Models\Customer\MpesaTransactionOrder;
-use App\Services\OrderPayment\MpesaService;
 use App\Services\OrderPayment\PaymentProcessingService;
 
 use Illuminate\Support\Facades\Cache;
@@ -20,16 +19,13 @@ use Illuminate\Support\Facades\Log;
  * already saved, so the page can show each step (prompt sent, waiting for PIN,
  * cancelled, part paid, paid).
  *
- * If the M-Pesa callback has not arrived for a pending STK prompt (callback URL
- * not reachable, e.g. on a local machine), it asks Safaricom for the result
- * (STK Push Query) and records it exactly as the callback would. The callback
- * and this check never both credit the invoice: whichever runs first marks the
- * transaction 'success', and the other one skips it.
+ * If the M-Pesa callback has not arrived for a pending STK prompt, it asks the hub
+ * to check with Safaricom (STK Push Query); the hub settles it exactly as the
+ * callback would, and never twice.
  */
 class StatusController extends Controller
 {
     public function __construct(
-        protected MpesaService $mpesa,
         protected PaymentProcessingService $orderPaymentService
     ) {}
 
@@ -84,7 +80,9 @@ class StatusController extends Controller
     }
 
     /**
-     * Pending STK prompt without a callback yet: ask Safaricom (at most every 5 seconds per prompt).
+     * Pending STK prompt without a callback yet: the hub asks Safaricom and settles it.
+     * Then, if the invoice is paid but its order is missing (the hub could not reach us),
+     * place it here.
      */
     private function checkPendingPrompt(CheckoutInvoice $invoice): void
     {
@@ -93,61 +91,30 @@ class StatusController extends Controller
             ->latest('id')
             ->first();
 
+        // pending, or "failed" without a callback (the query can say failed while the customer
+        // is still entering the PIN): the hub asks Safaricom again and credits it if paid
+        $recheck = $stk
+            && $stk->payment_status === 'failed'
+            && empty($stk->callback_payload)
+            && $stk->created_at?->gt(now()->subHour());
+
         if (
-            ! $stk
-            || $stk->payment_status !== 'pending'
-            || ! $stk->checkout_request_id
-            || $stk->created_at?->gt(now()->subSeconds(8))
-            || ! Cache::add('mpesa-stk-query:' . $stk->id, 1, 5)
+            $stk
+            && ($stk->payment_status === 'pending' || $recheck)
+            && $stk->checkout_request_id
+            && ! $stk->created_at?->gt(now()->subSeconds(8))
+            && Cache::add('mpesa-stk-query:' . $stk->id, 1, $recheck ? 15 : 5)
         ) {
-            return;
+            app(\App\Services\OrderPayment\HubPay::class)->check($stk->id);
+            $invoice->refresh();
         }
 
-        try {
-            $result = $this->mpesa->stkQuery($stk->checkout_request_id);
-        } catch (\Throwable $e) {
-            Log::warning('M-Pesa STK query error', ['transaction_id' => $stk->id, 'message' => $e->getMessage()]);
-            return;
-        }
-
-        if ($result === null) {
-            return; // the customer has not answered yet
-        }
-
-        // the payment row is in the finance database and the invoice / order in
-        // customer: hold the row lock (finance) for the whole update (customer)
-        DB::connection('finance')->transaction(fn () => DB::connection('customer')->transaction(function () use ($stk, $result) {
-
-            // the callback may have landed meanwhile
-            $transaction = MpesaTransactionOrder::whereKey($stk->id)->lockForUpdate()->first();
-
-            if (! $transaction || $transaction->payment_status !== 'pending') {
-                return;
+        if ($invoice->status === 'order-placed' && ! Order::where('checkout_invoice_id', $invoice->id)->exists()) {
+            try {
+                $this->orderPaymentService->placePaidOrder($invoice);
+            } catch (\Throwable $e) {
+                Log::error('Could not place a paid order', ['invoice_id' => $invoice->id, 'message' => $e->getMessage()]);
             }
-
-            $paid = $result['code'] === 0;
-
-            $transaction->update([
-                'payment_status' => $paid ? 'success' : 'failed',
-                'result_code' => $result['code'],
-                'result_desc' => $result['desc'],
-            ]);
-
-            Log::info('M-Pesa transaction updated from STK query.', [
-                'transaction_id' => $transaction->id,
-                'status' => $transaction->payment_status,
-                // Safaricom's answer, e.g. 1032 cancelled by the customer, 1037 no answer from the phone,
-                // 1 not enough balance, 2001 wrong PIN
-                'result_code' => $result['code'],
-                'result_desc' => $result['desc'],
-            ]);
-
-            if ($paid) {
-                $this->orderPaymentService->processSuccessfulPayment(
-                    $transaction,
-                    (float) $transaction->amount
-                );
-            }
-        }));
+        }
     }
 }

@@ -25,5 +25,6 @@ Paid with M-Pesa{{ $payment->mpesa_receipt ? ', receipt ' . $payment->mpesa_rece
 
 Track your order: {{ $orderUrl }}
 
-Questions? Reply to this email or write to {{ $infoEmail }}.
+@php $supportTel = preg_replace('/\D/', '', config('smartmarket.contact.phone')); $supportShow = preg_replace('/^(\d{4})(\d{3})(\d{3})$/', '$1 $2 $3', $supportTel); @endphp
+Need help with this order? Call us on {{ $supportShow }} and quote order no. {{ $order->order_id }}, reply to this email or write to {{ $infoEmail }}.
 Smart Market

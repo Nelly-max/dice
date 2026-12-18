@@ -102,6 +102,8 @@ class OrderController extends ApiController
             'type' => $n->type,
             'title' => $n->title,
             'body' => $n->body,
+            'icon' => $n->icon,      // Font Awesome class, as on the website's bell
+            'url' => $n->url,        // where it opens
             'read' => (bool) $n->read_at,
             'at' => MobileShape::date($n->created_at),
         ])->values(), [

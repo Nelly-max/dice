@@ -884,6 +884,7 @@ carouselContainers.forEach(carouselContainer => {
     let firstCardWidth = carousel.querySelector(".card").offsetWidth;
     let carouselChildrens = [...carousel.children];
     let isDragging = false, startX, startScrollLeft, timeoutId;
+    let dragMoved = false;   // a drag, not a tap: the leaflet under the finger must not open
     let cardPerView = Math.round(carousel.offsetWidth / firstCardWidth);
     
     // Explicit tracking states for user touch/hover positions
@@ -943,6 +944,7 @@ carouselContainers.forEach(carouselContainer => {
         if (e.type.includes('touch')) isTouchHolding = true;
         
         carousel.classList.add('dragging');
+        dragMoved = false;
         startX = getPageX(e);
         startScrollLeft = carousel.scrollLeft;
         
@@ -951,6 +953,7 @@ carouselContainers.forEach(carouselContainer => {
 
     const dragging = (e) => {
         if (!isDragging) return;
+        if (Math.abs(getPageX(e) - startX) > 6) dragMoved = true;
         carousel.scrollLeft = startScrollLeft - (getPageX(e) - startX);
     };
 
@@ -983,6 +986,12 @@ carouselContainers.forEach(carouselContainer => {
         // Restart the autoplay loop timer after the scroll action finishes
         autoPlay();
     };
+
+    // a leaflet linked from the hub opens on a tap, never at the end of a drag
+    carousel.addEventListener("click", (e) => {
+        if (dragMoved && e.target.closest('a')) { e.preventDefault(); e.stopPropagation(); }
+        dragMoved = false;
+    }, true);
 
     // Desktop Mouse Event Hooks
     carousel.addEventListener("mousedown", dragStart);

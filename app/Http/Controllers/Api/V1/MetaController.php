@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * App start-up and health.
  *
- *   GET /meta      versions (force update), maintenance notice, services, support, links
+ *   GET /meta      versions (force update), maintenance notice, divisions + services, support, links
  *   GET /health    is the API and its main database answering (for monitoring / the app's retry)
  *   GET /location  the delivery location the server has for this phone
  */
@@ -33,7 +33,11 @@ class MetaController extends ApiController
             'maintenance' => (bool) config('mobile.maintenance'),
             'maintenance_message' => config('mobile.maintenance_message'),
             'services' => MobileShops::services(),
-            'banners' => array_map(fn ($b) => ['image' => $b['url']], $banners),
+            // the website's home page: major divisions with their active subdivisions (sub_divisions, hub DB)
+            'divisions' => MobileShops::divisions(),
+            'divisions_failed' => MobileShops::$divisionsFailed,
+            // each with what it opens when tapped (set in the hub), the app opens it in its own screens
+            'banners' => array_map(fn ($b) => ['image' => $b['url'], 'link' => \App\Support\BannerLinks::forApp($b['link'] ?? null)], $banners),
             'support' => config('mobile.support'),
             'links' => config('mobile.links'),
             'currency' => 'KES',

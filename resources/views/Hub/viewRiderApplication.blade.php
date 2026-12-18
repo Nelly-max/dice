@@ -4,7 +4,7 @@
 
 <div class="hub-content hub-form no-sidebar fullground">
     <form
-        action="{{ route('hub.account.rider.apply') }}"
+        action="{{ route('hub.account.rider.application.update') }}"
         method="POST"
         enctype="multipart/form-data"
         id="riderApplicationForm"
@@ -23,6 +23,15 @@
 
                     {{-- APPLICATION STATUS: badge, Sent -> Review -> Decision steps, the team's note --}}
                     @include('partials.Hub.application-status', ['rider' => $rider])
+
+                    {{-- documents and vehicle photos: changeable only until the application is approved --}}
+                    @if (!$photosEditable)
+                        <p class="hub-locked-note">
+                            <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                            Your documents and vehicle photos are shown for your records and can’t be changed.
+                            If one needs updating, call us on {{ config('smartmarket.contact.phone') }}.
+                        </p>
+                    @endif
 
 
                     {{-- =================================================
@@ -393,7 +402,7 @@
                                 </h4>
 
                                 <label
-                                    class="file-select"
+                                    @class(['file-select', 'is-locked' => !$photosEditable]) @if (!$photosEditable) title="View only" @endif
                                     data-storage="passport_photo"
                                 >
 
@@ -416,6 +425,7 @@
 
                                     <input
                                         type="file"
+                                        @disabled(!$photosEditable)
                                         name="passport_photo"
                                         accept="image/*"
                                     >
@@ -449,7 +459,7 @@
                                 </h4>
 
                                 <label
-                                    class="file-select"
+                                    @class(['file-select', 'is-locked' => !$photosEditable]) @if (!$photosEditable) title="View only" @endif
                                     data-storage="id_front"
                                 >
 
@@ -472,6 +482,7 @@
 
                                     <input
                                         type="file"
+                                        @disabled(!$photosEditable)
                                         name="id_front_photo"
                                         accept="image/*"
                                         {{ empty($personalDetails?->id_front_photo) ? 'required' : '' }}
@@ -490,7 +501,7 @@
                                 </h4>
 
                                 <label
-                                    class="file-select"
+                                    @class(['file-select', 'is-locked' => !$photosEditable]) @if (!$photosEditable) title="View only" @endif
                                     data-storage="id_back"
                                 >
 
@@ -513,6 +524,7 @@
 
                                     <input
                                         type="file"
+                                        @disabled(!$photosEditable)
                                         name="id_back_photo"
                                         accept="image/*"
                                         {{ empty($personalDetails?->id_back_photo) ? 'required' : '' }}
@@ -545,7 +557,7 @@
                                 </h4>
 
                                 <label
-                                    class="file-select"
+                                    @class(['file-select', 'is-locked' => !$photosEditable]) @if (!$photosEditable) title="View only" @endif
                                     data-storage="license_photo"
                                 >
 
@@ -568,6 +580,7 @@
 
                                     <input
                                         type="file"
+                                        @disabled(!$photosEditable)
                                         name="license_photo"
                                         accept="image/*"
                                     >
@@ -601,7 +614,7 @@
                                 </h4>
 
                                 <label
-                                    class="file-select"
+                                    @class(['file-select', 'is-locked' => !$photosEditable]) @if (!$photosEditable) title="View only" @endif
                                     data-storage="front_photo"
                                 >
 
@@ -624,6 +637,7 @@
 
                                     <input
                                         type="file"
+                                        @disabled(!$photosEditable)
                                         name="front_photo"
                                         accept="image/*"
                                         {{ empty($carDetails?->front_photo) ? 'required' : '' }}
@@ -642,7 +656,7 @@
                                 </h4>
 
                                 <label
-                                    class="file-select"
+                                    @class(['file-select', 'is-locked' => !$photosEditable]) @if (!$photosEditable) title="View only" @endif
                                     data-storage="side_photo"
                                 >
 
@@ -665,6 +679,7 @@
 
                                     <input
                                         type="file"
+                                        @disabled(!$photosEditable)
                                         name="side_photo"
                                         accept="image/*"
                                         {{ empty($carDetails?->side_photo) ? 'required' : '' }}
@@ -683,7 +698,7 @@
                                 </h4>
 
                                 <label
-                                    class="file-select"
+                                    @class(['file-select', 'is-locked' => !$photosEditable]) @if (!$photosEditable) title="View only" @endif
                                     data-storage="back_photo"
                                 >
 
@@ -706,6 +721,7 @@
 
                                     <input
                                         type="file"
+                                        @disabled(!$photosEditable)
                                         name="back_photo"
                                         accept="image/*"
                                         {{ empty($carDetails?->back_photo) ? 'required' : '' }}
@@ -738,7 +754,7 @@
                                 </h4>
 
                                 <label
-                                    class="file-select"
+                                    @class(['file-select', 'is-locked' => !$photosEditable]) @if (!$photosEditable) title="View only" @endif
                                     data-storage="logbook_photo"
                                 >
 
@@ -761,6 +777,7 @@
 
                                     <input
                                         type="file"
+                                        @disabled(!$photosEditable)
                                         name="logbook_photo"
                                         accept="image/*"
                                     >
@@ -782,11 +799,10 @@
         <div class="button submit-data">
             <button type="submit"
                     id="submit-application">
-                Resubmit
+                {{ $rider->account_status === 'rejected' ? 'Save and send again' : 'Save changes' }}
             </button>
         </div>
     </form>
 </div>
 
 @endsection
-

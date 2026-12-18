@@ -192,7 +192,7 @@ public function updateRider(Request $request)
         ],
 
         'town_id' => [
-            'required',
+            'nullable',
             'integer',
             \Illuminate\Validation\Rule::exists('physical_towns', 'id')
                 ->where('physical_county_id', (int) $request->input('county_id')),
@@ -207,7 +207,6 @@ public function updateRider(Request $request)
 
     ], [
         'county_id.required' => 'Choose your county.',
-        'town_id.required' => 'Choose your town.',
         'town_id.exists' => 'Choose a town in the county you picked.',
         'place_id.exists' => 'Choose a place in the town you picked.',
     ]);
@@ -236,7 +235,7 @@ public function updateRider(Request $request)
 
         'county_id' => $validated['county_id'],
 
-        'town_id' => $validated['town_id'],
+        'town_id' => $validated['town_id'] ?? null,
 
         'place_id' => $validated['place_id'] ?? null,
 
@@ -310,18 +309,41 @@ public function updateRider(Request $request)
             : null;
 
 
+        // documents and vehicle photos: shown always, changeable only while the application is
+        // still being decided (pending / under review / turned down), like the app
+        $photosEditable = \App\Http\Controllers\Api\V1\CrewController::riderPhotosEditable($rider->account_status);
+
         return view('Hub.viewRiderApplication', compact(
             'rider',
             'personalDetails',
             'carDetails',
             'counties',
             'town',
-            'place'
+            'place',
+            'photosEditable'
         ));
 
 
     }
 
+
+    /**
+     * The application page's "Save changes" (Hub/viewRiderApplication): the same save as the app's
+     * edit page (Api\V1\CrewController::saveRiderApplication) — photos only while not yet approved.
+     */
+    public function updateApplication(Request $request)
+    {
+        [$code, $message] = \App\Http\Controllers\Api\V1\CrewController::saveRiderApplication(
+            $request,
+            (int) Auth::guard('customer')->id()
+        );
+
+        if ($code !== 200) {
+            return back()->withInput()->with('error', $message);
+        }
+
+        return redirect()->route('hub.account.rider.view')->with('success', $message);
+    }
 
     public function riderApplication()
     {
@@ -368,9 +390,9 @@ public function updateRider(Request $request)
             'date_of_birth' => 'nullable|date',
 
 
-            // Locality
+            // Locality (the county is needed; town and place are optional)
             'county_id' => 'required',
-            'town_id' => 'required',
+            'town_id' => 'nullable',
             'place_id' => 'nullable',
 
 
@@ -387,7 +409,7 @@ public function updateRider(Request $request)
 
 
             // Documents
-            'passport_photo' => 'nullable|' . $photo,
+            'passport_photo' => 'required|' . $photo,
             'id_front_photo' => 'required|' . $photo,
             'id_back_photo' => 'required|' . $photo,
             'license_photo' => 'nullable|' . $photo,
@@ -464,9 +486,9 @@ public function updateRider(Request $request)
 
                 'county_id' => $request->county_id,
 
-                'town_id' => $request->town_id,
+                'town_id' => $request->town_id ?: null,
 
-                'place_id' => $request->place_id,
+                'place_id' => $request->place_id ?: null,
 
                 'account_status' => 'pending',
 

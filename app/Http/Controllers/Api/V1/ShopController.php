@@ -28,43 +28,100 @@ class ShopController extends ApiController
 {
     private const PER_PAGE = 30;
 
+    /**
+     * The shop's home page, laid out like the website's (shop.home-feed): hero slider, category
+     * tiles with pictures, then product rows alternating with leaflet carousels and banner strips.
+     * The website's own ItemsController@index builds the data, so both always show the same things.
+     */
     public function home(Request $request, string $shop)
     {
-        [$shops, $presenter] = $this->services($shop);
+        [$shops] = $this->services($shop);
         $context = $shops->context($request);
 
-        $products = $shops->restrict($shops->catalogue(), $context)
-            ->latest('ri.updated_at')
-            ->limit(120)
-            ->get()
-            ->map(fn ($row) => $presenter->present($row));
-
-        $hot = $products->where('has_discount', true)->sortByDesc('discount_percentage')->take(12)->values();
-        $fresh = $products->take(12)->values();
-        $more = $products->slice(12)->take(24)->values();
-
-        $nearby = ($context['location'] && $context['radius'] && !$context['shop'])
-            ? $shops->nearbyShops($context['location'], $context['radius'], 12)
-            : collect();
-
-        $banners = [];
         try {
-            $banners = array_slice(app(MobileShops::PRODUCT_SHOPS[$shop]['media'])->images('Sliders'), 0, 8);
+            $view = app()->call([app(MobileShops::PRODUCT_SHOPS[$shop]['web']), 'index']);
+            $d = $view instanceof \Illuminate\View\View ? $view->getData() : null;
         } catch (\Throwable $e) {
             report($e);
+            $d = null;
         }
+        if (!$d) {
+            return $this->fail('This shop could not be loaded. Please try again.', 503, 'shop_unavailable');
+        }
+
+        $p = fn ($items) => collect($items ?? [])->map(fn ($x) => MobileShape::product($shop, $x))->values();
+        $img = fn ($list) => array_values(array_map(fn ($i) => $i['url'], (array) ($list ?? [])));
+        // what each picture opens when tapped (hub → Banners), in the same order as the images
+        $links = fn ($list) => array_values(array_map(fn ($i) => \App\Support\BannerLinks::forApp($i['link'] ?? null), (array) ($list ?? [])));
+        $home = $d['shop'] ?? [];
+        $rows = $d['rows'] ?? [];
+        $catRows = collect($home['categoryRows'] ?? []);
+        $leaflets = $d['leaflets'] ?? [];
+        $banners = $d['banners'] ?? [];
+
+        $row = fn (string $key, string $title, $items, ?int $category = null, ?string $more = null) => collect($items ?? [])->isEmpty() ? null : [
+            'type' => 'row', 'key' => $key, 'title' => $title, 'items' => $p($items), 'category' => $category, 'more' => $more,
+        ];
+        $catRow = function ($i) use ($catRows, $row) {
+            $r = $catRows->get($i);
+            if (!$r) return null;
+            preg_match('~/(\d+)(?:\?|$)~', (string) $r->url, $m);
+            return $row('cat-' . $i, $r->title, $r->products, isset($m[1]) ? (int) $m[1] : null, 'category');
+        };
+        $images = fn (string $type, string $key, ?string $title, $list) => $img($list) ? ['type' => $type, 'key' => $key, 'title' => $title, 'images' => $img($list), 'links' => $links($list)] : null;
+
+        /*
+         * The app's home feed (every shop section), as the owner set it:
+         *   Fresh in store, the first category row,
+         *   then each leaflet section followed by two category rows,
+         *   then each banner followed by one category row,
+         *   then the categories left, Hot deals and Everyday products.
+         * A missing leaflet or banner is skipped; the category rows simply move up.
+         */
+        $cats = array_values(array_filter($catRows->keys()->map(fn ($i) => $catRow($i))->all()));
+        $take = function (int $n) use (&$cats): array {
+            return array_splice($cats, 0, $n);
+        };
+
+        $feed = [$row('fresh', 'Fresh in store', $rows['fresh'] ?? [])];
+        array_push($feed, ...$take(1));
+        foreach ([1 => "This week's offers", 2 => 'More deals', 3 => 'More offers'] as $n => $title) {
+            $set = $images('leaflets', "leaflets-$n", $title, $leaflets[$n] ?? []);
+            if (!$set) continue;
+            $feed[] = $set;
+            array_push($feed, ...$take(2));
+        }
+        foreach ([1, 2, 3] as $n) {
+            $set = $images('banners', "banners-$n", null, $banners[$n] ?? []);
+            if (!$set) continue;
+            $feed[] = $set;
+            array_push($feed, ...$take(1));
+        }
+        array_push($feed, ...$cats);
+        $feed[] = $row('hot', 'Hot deals', $rows['hot'] ?? [], null, 'deals');
+        $feed[] = $row('everyday', 'Everyday products', $rows['everyday'] ?? []);
 
         return $this->ok([
             'shop' => $this->shopMeta($shop),
             'context' => $this->contextData($shops, $context),
-            'banners' => array_map(fn ($b) => ['image' => $b['url']], $banners),
-            'categories' => $this->categoriesWithCounts($shop, $shops, $context),
-            'stores' => $nearby->map(fn ($s) => MobileShape::store($s))->values(),
-            'rows' => array_values(array_filter([
-                $hot->isNotEmpty() ? ['key' => 'offers', 'title' => 'Hot deals', 'items' => $hot->map(fn ($p) => MobileShape::product($shop, $p))->values()] : null,
-                $fresh->isNotEmpty() ? ['key' => 'new', 'title' => 'Just in', 'items' => $fresh->map(fn ($p) => MobileShape::product($shop, $p))->values()] : null,
-                $more->isNotEmpty() ? ['key' => 'more', 'title' => 'Everyday picks', 'items' => $more->map(fn ($p) => MobileShape::product($shop, $p))->values()] : null,
-            ])),
+            'hero' => $img($d['hero'] ?? []),
+            'hero_links' => $links($d['hero'] ?? []),
+            'tiles' => collect($home['tiles'] ?? [])->map(fn ($t) => [
+                'id' => $t->id, 'name' => $t->name, 'count' => $t->count, 'offers' => $t->offers, 'image' => $t->image,
+            ])->values(),
+            'offers' => [
+                'deals' => (int) ($home['deals'] ?? 0),
+                'deals_top' => (int) ($home['dealsTop'] ?? 0),
+                'exclusives' => (int) ($home['exclusives'] ?? 0),
+                'hot_image' => $home['hotPic'] ?? null,
+                'exclusive_image' => $home['exclPic'] ?? null,
+                'ends_at' => MobileShape::date($home['endsAt'] ?? null),
+            ],
+            'feed' => array_values(array_filter($feed)),
+            // every category of the shop, for the strip under the header (as the website's nav,
+            // ShopCatalog::categories): shown even when no shop near you stocks it yet
+            'categories' => \App\Support\ShopCatalog::categories($shop)->map(fn ($c) => ['id' => (int) $c->id, 'name' => $c->name])->values(),
+            'stores' => collect($d['nearbyShops'] ?? [])->map(fn ($s) => MobileShape::store($s))->values(),
         ]);
     }
 
@@ -178,12 +235,22 @@ class ShopController extends ApiController
         return $this->ok(MobileShape::product($shop, $product) + [
             'description' => $product->description ?: null,
             'origin' => $product->origin ?? null,
+            // the website's specification box (viewItem.blade.php .specs): Brand, Packaging, Weight
+            'specs' => collect([
+                'Brand' => $product->brand ?? null,
+                'Packaging' => !empty($product->packaging_name) ? ucfirst(strtolower((string) $product->packaging_name)) : null,
+                'Weight' => !empty($product->weight_value) ? trim(rtrim(rtrim((string) $product->weight_value, '0'), '.') . ' ' . ($product->weight_unit ?? '')) : null,
+                'Origin' => $product->origin ?? null,
+            ])->filter()->map(fn ($v, $k) => ['label' => $k, 'value' => (string) $v])->values(),
             'images' => $images,
             'sizes' => $sizes->map(fn ($s) => [
                 'id' => (int) $s->id,
                 'variant' => trim(($s->variant_label ?? '') ?: 'Standard'),
                 'price' => MobileShape::money($s->final_price),
                 'was' => $s->has_discount ? MobileShape::money($s->retail_price) : null,
+                // the website's thumbnails under the main picture (viewItem.blade.php .sit tiles)
+                'image' => $s->image_url ?? null,
+                'discount' => $s->has_discount && $s->discount_percentage ? (int) $s->discount_percentage : null,
             ])->values(),
             'related' => $related,
             'max_quantity' => max(1, min(99, (int) ($product->stock_available ?? 99))),

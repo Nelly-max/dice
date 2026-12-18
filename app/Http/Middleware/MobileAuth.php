@@ -17,6 +17,14 @@ class MobileAuth
 {
     public function handle(Request $request, Closure $next): Response
     {
+        if (! class_exists(\Laravel\Sanctum\Sanctum::class)) {
+            // the server is missing Laravel Sanctum (composer require laravel/sanctum)
+            return response()->json([
+                'message' => 'Signing in on the app is not available yet. Please try again later.',
+                'code' => 'auth_unavailable',
+            ], 503);
+        }
+
         if (! Auth::guard('sanctum')->user() instanceof ApiCustomer) {
             return response()->json([
                 'message' => 'Please sign in again.',

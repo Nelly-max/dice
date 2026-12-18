@@ -115,7 +115,7 @@
                 </dl>
             </section>
 
-            <p class="ho-help"><i class="fa-solid fa-headset" aria-hidden="true"></i><span>Need help? Call <a href="tel:0741325632">0741 325 632</a> and quote order {{ $order->order_id }}.</span></p>
+            <p class="ho-help"><i class="fa-solid fa-headset" aria-hidden="true"></i><span>Need help? Call <a href="tel:{{ preg_replace('/\D/', '', config('smartmarket.contact.phone')) }}">{{ preg_replace('/^(\d{4})(\d{3})(\d{3})$/', '$1 $2 $3', preg_replace('/\D/', '', config('smartmarket.contact.phone'))) }}</a> and quote order {{ $order->order_id }}.</span></p>
         </div>
     </div>
 </div>

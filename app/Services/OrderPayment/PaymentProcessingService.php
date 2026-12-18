@@ -76,6 +76,29 @@ class PaymentProcessingService
     }
 
     /**
+     * The hub has credited the invoice in full (status 'order-placed'): build the order.
+     * Safe to call more than once (the order is found and updated, never duplicated,
+     * and the customer is told only once).
+     */
+    public function placePaidOrder(CheckoutInvoice $invoice): ?Order
+    {
+        $invoice->refresh();
+
+        if ($invoice->status !== 'order-placed' || $invoice->payment_method === 'cash-on-delivery') {
+            return null;
+        }
+
+        if ((float) $invoice->amount_paid < (float) $invoice->total_amount) {
+            Log::warning('Asked to place an order whose invoice is not fully paid.', ['invoice_id' => $invoice->id]);
+            return null;
+        }
+
+        // the hub's call, the status page and orders:place-paid may arrive together
+        return \Illuminate\Support\Facades\Cache::lock('place-order:' . $invoice->id, 60)
+            ->block(20, fn () => $this->createOrder($invoice->refresh()));
+    }
+
+    /**
      * Process Cash on Delivery.
      */
     public function processCashOnDelivery(

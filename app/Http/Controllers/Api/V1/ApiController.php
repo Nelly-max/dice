@@ -36,7 +36,7 @@ abstract class ApiController extends Controller
 
     protected function customer(): ?ApiCustomer
     {
-        $user = auth('sanctum')->user();
+        $user = class_exists(\Laravel\Sanctum\Sanctum::class) ? auth('sanctum')->user() : null;
 
         return $user instanceof ApiCustomer ? $user : null;
     }

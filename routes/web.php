@@ -602,6 +602,13 @@ use App\Models\Customer\Cart;
                 ->middleware('throttle:10,1')
                 ->name('account.photo');
 
+            // change password, its own page like Settings > Password in the app (ProfileController)
+            Route::get('/account/password', [ProfileController::class, 'editPassword'])
+                ->name('account.password.edit');
+            Route::put('/account/password', [ProfileController::class, 'updatePassword'])
+                ->middleware('throttle:6,1')
+                ->name('account.password');
+
             Route::get('/account/join-team', fn () => view('Hub.joinTeam'))
                 ->name('account.join-team');
 
@@ -654,6 +661,10 @@ use App\Models\Customer\Cart;
 
             Route::get('/team/rider-application/view', [RiderController::class, 'viewApplication'])
                 ->name('account.rider.view');
+
+            // changes to the application (details always; photos only until it is approved)
+            Route::post('/team/rider-application/update', [RiderController::class, 'updateApplication'])
+                ->name('account.rider.application.update');
 
             /*
             |--------------------------------------------------------------------------
