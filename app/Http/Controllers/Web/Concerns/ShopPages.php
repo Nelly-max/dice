@@ -329,8 +329,9 @@ trait ShopPages
     }
 
     /**
-     * For the home page: category tiles (sales tiles first, then categories that have items for
-     * this buyer, each with a product photo), and a row of products for the biggest categories.
+     * For the home page: category tiles (sales tiles first, then the categories with products
+     * listed for this buyer, biggest first, each with a picture), and a row of products for the biggest
+     * categories. Drawn by shop/category-icons.blade.php.
      */
     protected function shopHome(array $context, Collection $products): array
     {
@@ -371,9 +372,12 @@ trait ShopPages
             ->mapWithKeys(fn ($t) => [mb_strtolower($t['label']) => $t['file']]);
         $mediaClass = '\\App\\Services\\' . $meta['views'] . '\\MediaGallery';
 
+        // the shop's real categories, only those with products listed by shops this buyer can
+        // order from (a category with nothing listed is not shown), biggest first
         $tiles = $categories
+            ->values()
             ->filter(fn ($c) => ($counts[$c->id]->n ?? 0) > 0)
-            ->sortByDesc(fn ($c) => $counts[$c->id]->n ?? 0)
+            ->sortBy(fn ($c, $i) => [-($counts[$c->id]->n ?? 0), $i])
             ->map(fn ($c) => (object) [
                 'id'    => $c->id,
                 'name'  => $c->name,
@@ -413,22 +417,60 @@ trait ShopPages
             ->filter(fn ($d) => $d->isFuture() && $d->lte(now()->addDays(7)))
             ->min();
 
-        // a row for each of the biggest categories in the home page's items
-        $names = $categories->keyBy('id');
-        $categoryRows = $products->groupBy('category_id')
-            ->filter(fn ($items, $id) => $items->count() >= 4 && isset($names[$id]))
-            ->sortByDesc(fn ($items) => $items->count())
-            ->take(4)
-            ->map(fn ($items, $id) => (object) [
-                'title'    => $names[$id]->name,
-                'url'      => route($meta['route'] . '.category', $id),
-                'products' => $items->unique('product_id')->take(config($shop . '.row_size', 20))->values(),
-            ])
+        $size = (int) config($shop . '.row_size', 20);
+
+        // a product row for every category with items for this buyer (biggest first, the same
+        // order as the tiles; the products in each row are random), each loaded on its own so no category is left out because the
+        // home page's sample of recent items missed it. config/<shop>.php home_category_rows caps it.
+        $categoryRows = $tiles
+            ->take((int) config($shop . '.home_category_rows', 16))
+            ->map(function ($t) use ($context, $size) {
+                try {
+                    // a random pick of the category's items, in random order, new on every visit
+                    $items = $this->shops->restrict($this->shops->catalogue(), $context)
+                        ->where('p.category_id', $t->id)
+                        ->reorder()
+                        ->inRandomOrder()
+                        ->limit($size * 2)
+                        ->get()
+                        ->map(fn ($row) => $this->presenter->present($row))
+                        ->unique('product_id')
+                        ->take($size)
+                        ->values();
+                } catch (\Throwable $e) {
+                    report($e);
+                    $items = collect();
+                }
+
+                return (object) ['title' => $t->name, 'url' => $t->url, 'products' => $items];
+            })
+            ->filter(fn ($row) => $row->products->isNotEmpty())
             ->values();
+
+        // the discounted row: every running offer this buyer can order, biggest discount first
+        try {
+            $discounted = ShopCatalog::onOffer($this->shops->restrict($this->shops->catalogue(), $context))
+                ->latest('ri.updated_at')
+                ->limit($size * 3)
+                ->get()
+                ->map(fn ($row) => $this->presenter->present($row))
+                ->where('has_discount', true)
+                ->unique('product_id')
+                ->sortByDesc('discount_percentage')
+                ->take($size)
+                ->values();
+        } catch (\Throwable $e) {
+            report($e);
+            $discounted = collect();
+        }
+        if ($discounted->isEmpty()) {
+            $discounted = $products->where('has_discount', true)->sortByDesc('discount_percentage')->take($size)->values();
+        }
 
         return [
             'meta'          => $meta,
             'tiles'         => $tiles,
+            'hasCategories' => $categories->isNotEmpty(),
             'deals'         => max($dealsCount, 0),
             'dealsTop'      => $dealsTop,
             'dealsUrl'      => route($meta['route'] . '.deals'),
@@ -438,6 +480,7 @@ trait ShopPages
             'exclPic'       => isset($offerPics['excl']) ? app($mediaClass)->categoryIcon($offerPics['excl']) : null,
             'endsAt'        => $endsAt,
             'categoryRows'  => $categoryRows,
+            'discounted'    => $discounted,
         ];
     }
 }

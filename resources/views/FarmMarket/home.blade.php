@@ -14,7 +14,8 @@
         @include('FarmMarket.partials.shops-near')
     @endif
 
-    @include('FarmMarket.partials.category-tiles')
+    {{-- the shop's real categories (fixed list in FarmMarket.partials.category-tiles while it has none) --}}
+    @include('shop.category-icons', ['fallback' => 'FarmMarket.partials.category-tiles'])
 
     @isset($shop)
         @include('shop.offers-strip')

@@ -14,7 +14,8 @@
         @include('LiquorHub.partials.shops-near')
     @endif
 
-    @include('LiquorHub.partials.category-tiles')
+    {{-- the shop's real categories (fixed list in LiquorHub.partials.category-tiles while it has none) --}}
+    @include('shop.category-icons', ['fallback' => 'LiquorHub.partials.category-tiles'])
 
     @isset($shop)
         @include('shop.offers-strip')

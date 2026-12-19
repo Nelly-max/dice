@@ -71,35 +71,40 @@ class ShopController extends ApiController
         $images = fn (string $type, string $key, ?string $title, $list) => $img($list) ? ['type' => $type, 'key' => $key, 'title' => $title, 'images' => $img($list), 'links' => $links($list)] : null;
 
         /*
-         * The app's home feed (every shop section), as the owner set it:
+         * The app's home feed, the same as the website's (shop.home-feed):
          *   Fresh in store, the first category row,
-         *   then each leaflet section followed by two category rows,
-         *   then each banner followed by one category row,
-         *   then the categories left, Hot deals and Everyday products.
-         * A missing leaflet or banner is skipped; the category rows simply move up.
+         *   then a strip (leaflets 1, banners 1, leaflets 2, banners 2, leaflets 3, banners 3) and two
+         *   rows after each: Hot deals + the next category after the first strip (two categories
+         *   when nothing is discounted), two categories after the others,
+         *   then the categories left. A missing strip is skipped (its rows simply move up), and no
+         *   strip comes after the last product row.
          */
         $cats = array_values(array_filter($catRows->keys()->map(fn ($i) => $catRow($i))->all()));
         $take = function (int $n) use (&$cats): array {
             return array_splice($cats, 0, $n);
         };
+        $hot = $row('hot', 'Hot deals', $home['discounted'] ?? ($rows['hot'] ?? []), null, 'deals');
 
         $feed = [$row('fresh', 'Fresh in store', $rows['fresh'] ?? [])];
         array_push($feed, ...$take(1));
-        foreach ([1 => "This week's offers", 2 => 'More deals', 3 => 'More offers'] as $n => $title) {
-            $set = $images('leaflets', "leaflets-$n", $title, $leaflets[$n] ?? []);
-            if (!$set) continue;
-            $feed[] = $set;
-            array_push($feed, ...$take(2));
-        }
-        foreach ([1, 2, 3] as $n) {
-            $set = $images('banners', "banners-$n", null, $banners[$n] ?? []);
-            if (!$set) continue;
-            $feed[] = $set;
-            array_push($feed, ...$take(1));
+        $strips = [
+            ['leaflets', 1, "This week's offers"], ['banners', 1, null],
+            ['leaflets', 2, 'More deals'], ['banners', 2, null],
+            ['leaflets', 3, 'More offers'], ['banners', 3, null],
+        ];
+        foreach ($strips as $i => [$type, $n, $title]) {
+            $withHot = $i === 0 && $hot;
+            if (!$cats && !$withHot) break;   // nothing left to show under it
+            $set = $images($type, "$type-$n", $title, $type === 'leaflets' ? ($leaflets[$n] ?? []) : ($banners[$n] ?? []));
+            if ($set) $feed[] = $set;
+            if ($withHot) {
+                $feed[] = $hot;
+                array_push($feed, ...$take(1));
+            } else {
+                array_push($feed, ...$take(2));
+            }
         }
         array_push($feed, ...$cats);
-        $feed[] = $row('hot', 'Hot deals', $rows['hot'] ?? [], null, 'deals');
-        $feed[] = $row('everyday', 'Everyday products', $rows['everyday'] ?? []);
 
         return $this->ok([
             'shop' => $this->shopMeta($shop),

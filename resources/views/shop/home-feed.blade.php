@@ -1,21 +1,26 @@
 {{--
-    The lower half of a product shop's home page (Home Market, Liquor Hub, Glam Room, Farm Market).
-    Laid out like Carrefour's: full-width sections stacked one under the other, never side by side.
-    Product rows alternate with a full-width leaflet carousel or a banner strip, so the page keeps
-    a rhythm instead of six product rows in a row and the images all in one place.
+    The lower half of a product shop's home page (Home Market, Liquor Hub, Glam Room, Farm Market):
+    full-width sections stacked one under the other. A leaflet or banner strip, then two product
+    rows, then the next strip, and so on, until every category has had its row:
 
       Fresh in store
-      This week's offers           (leaflets, Carousel_1)
-      category row 1
+      <category 1>
+      This week's offers               (leaflets, Carousel_1)
+      Hot deals + <next category>      (two categories when nothing is discounted)
       banners 1
-      category row 2
-      More deals                   (leaflets, Carousel_2)
-      Hot deals                    (on a tinted band, with its countdown)
-      Everyday products
+      <next category> + <next category>
+      More deals                       (leaflets, Carousel_2)
+      <next category> + <next category>
       banners 2
-      the other category rows      (a banner strip after every two when there are banners left)
-      More offers                  (leaflets, Carousel_3)
+      <next category> + <next category>
+      More offers                      (leaflets, Carousel_3)
+      <next category> + <next category>
       banners 3
+      every category left              (one row each)
+
+    A strip with no images shows nothing, so its two rows simply follow the ones before. No strip
+    comes after the last product row: once the rows run out, the remaining strips are left out.
+    Rows come from Web\Concerns\ShopPages::shopHome ($shop['categoryRows'], $shop['discounted']).
 
     @include('shop.home-feed', ['ns' => 'HomeMarket'])   (uses the home page's $rows, $shop, $leaflets, $banners)
     Styles: .hm-band / .hm-leaflets in homemarket-ui.css.
@@ -24,39 +29,53 @@
     $row = $ns . '.partials.product-row';
     $leafletsPartial = $ns . '.partials.leaflets';
     $bannersPartial = $ns . '.partials.banners';
-    $catRows = collect($shop['categoryRows'] ?? []);
+    $catRows = collect($shop['categoryRows'] ?? [])->values();
+    $discounted = collect($shop['discounted'] ?? ($rows['hot'] ?? []));
+    $next = 0;   // the next category row to show
+
+    // the strips between the pairs of rows, in order
+    $strips = [
+        ['leaflets', "This week's offers", $leaflets[1] ?? []],
+        ['banners', 'static_two', $banners[1] ?? []],
+        ['leaflets', 'More deals', $leaflets[2] ?? []],
+        ['banners', 'static_one', $banners[2] ?? []],
+        ['leaflets', 'More offers', $leaflets[3] ?? []],
+        ['banners', 'static_three', $banners[3] ?? []],
+    ];
 @endphp
 
 @include($row, ['title' => 'Fresh in store', 'products' => $rows['fresh']])
 
-@include('shop.leaflet-section', ['partial' => $leafletsPartial, 'title' => "This week's offers", 'images' => $leaflets[1] ?? []])
-
-@if ($first = $catRows->get(0))
-    @include($row, ['title' => $first->title, 'products' => $first->products, 'more' => $first->url])
+@if ($cat = $catRows->get($next++))
+    @include($row, ['title' => $cat->title, 'products' => $cat->products, 'more' => $cat->url])
 @endif
 
-@include($bannersPartial, ['images' => $banners[1] ?? [], 'class' => 'static_two'])
+@foreach ($strips as $i => [$kind, $label, $images])
+    {{-- no strip after the last product row: stop once no row is left to follow it --}}
+    @break($next >= $catRows->count() && !($i === 0 && $discounted->isNotEmpty()))
 
-@if ($second = $catRows->get(1))
-    @include($row, ['title' => $second->title, 'products' => $second->products, 'more' => $second->url])
-@endif
+    @if ($kind === 'leaflets')
+        @include('shop.leaflet-section', ['partial' => $leafletsPartial, 'title' => $label, 'images' => $images])
+    @else
+        @include($bannersPartial, ['images' => $images, 'class' => $label])
+    @endif
 
-@include('shop.leaflet-section', ['partial' => $leafletsPartial, 'title' => 'More deals', 'images' => $leaflets[2] ?? []])
-
-@if (($rows['hot'] ?? collect())->isNotEmpty())
-    <section class="hm-band hm-band--deals" aria-label="Hot deals">
-        @include($row, ['id' => 'hot-deals', 'title' => 'Hot deals', 'products' => $rows['hot'], 'more' => isset($shop) ? $shop['dealsUrl'] : null, 'endsAt' => $shop['endsAt'] ?? null])
-    </section>
-@endif
-
-@include($row, ['title' => 'Everyday products', 'products' => $rows['everyday']])
-
-@include($bannersPartial, ['images' => $banners[2] ?? [], 'class' => 'static_one'])
-
-@foreach ($catRows->slice(2) as $catRow)
-    @include($row, ['title' => $catRow->title, 'products' => $catRow->products, 'more' => $catRow->url])
+    @if ($i === 0 && $discounted->isNotEmpty())
+        <section class="hm-band hm-band--deals" aria-label="Hot deals">
+            @include($row, ['id' => 'hot-deals', 'title' => 'Hot deals', 'products' => $discounted, 'more' => $shop['dealsUrl'] ?? null, 'endsAt' => $shop['endsAt'] ?? null])
+        </section>
+        @if ($cat = $catRows->get($next++))
+            @include($row, ['title' => $cat->title, 'products' => $cat->products, 'more' => $cat->url])
+        @endif
+    @else
+        @foreach ([1, 2] as $_)
+            @if ($cat = $catRows->get($next++))
+                @include($row, ['title' => $cat->title, 'products' => $cat->products, 'more' => $cat->url])
+            @endif
+        @endforeach
+    @endif
 @endforeach
 
-@include('shop.leaflet-section', ['partial' => $leafletsPartial, 'title' => 'More offers', 'images' => $leaflets[3] ?? []])
-
-@include($bannersPartial, ['images' => $banners[3] ?? [], 'class' => 'static_three'])
+@foreach ($catRows->slice($next) as $cat)
+    @include($row, ['title' => $cat->title, 'products' => $cat->products, 'more' => $cat->url])
+@endforeach

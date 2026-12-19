@@ -14,7 +14,8 @@
         @include('HomeMarket.partials.shops-near')
     @endif
 
-    @include('HomeMarket.partials.category-tiles')
+    {{-- the shop's real categories (fixed list in HomeMarket.partials.category-tiles while it has none) --}}
+    @include('shop.category-icons', ['fallback' => 'HomeMarket.partials.category-tiles'])
 
     @isset($shop)
         @include('shop.offers-strip')
