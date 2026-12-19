@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="google-site-verification" content="exRTWF_12EfqA6ZLpUHcFHaljs2Ui_nVAW66gtDWkGI">
     <meta name="customer-auth" content='@json(["authenticated" => auth("customer")->check(), "id" => auth("customer")->id()])'>
-    <title>Smart Market · @yield('title', 'Home City')</title>
+    <title>Smart Market · @yield('title', 'Home Market')</title>
 
     {{-- Order matters: shared files first, then homemrkt.css (it replaces ~85 older duplicate
          rules in reused.css), then tokens.css which sets the subdivision colours. --}}
