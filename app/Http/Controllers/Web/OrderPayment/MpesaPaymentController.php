@@ -36,10 +36,12 @@ class MpesaPaymentController extends Controller
      */
     public function stkPush(Request $request)
     {
-        // Strip all spaces from the phone input before validation runs
+        // Strip spaces, dashes, dots and brackets from the phone before validation runs. Any Kenyan
+        // mobile number (07… or 01…, e.g. Safaricom's newer 011… and 018… ranges) is accepted;
+        // Safaricom itself says whether it can take the prompt.
         if ($request->has('phone')) {
             $request->merge([
-                'phone' => str_replace(' ', '', $request->phone),
+                'phone' => preg_replace('/[\s\-().]/', '', (string) $request->phone),
             ]);
         }
 

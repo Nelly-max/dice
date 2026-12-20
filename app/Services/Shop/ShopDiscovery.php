@@ -89,7 +89,8 @@ abstract class ShopDiscovery
 
     /**
      * Every sellable inventory row with its product, item, units, packaging,
-     * shop and primary image. Callers add their own filters.
+     * shop and primary image: in stock (status instock and stock_available > 0), priced, from an
+     * open, subscribed shop. Callers add their own filters.
      */
     public function catalogue(): Builder
     {
@@ -110,6 +111,8 @@ abstract class ShopDiscovery
             ->where('b.shop_status', 'open')
             ->where(fn ($q) => $this->sellsOnline($q))
             ->where('ri.status', 'instock')
+            // an item whose shop has none left is not shown at all (not even as "out of stock")
+            ->where('ri.stock_available', '>', 0)
             ->whereNotNull('ri.retail_price')
             ->select([
                 'ri.*',
@@ -249,6 +252,7 @@ abstract class ShopDiscovery
                     ->from('retail_inventory as ri')
                     ->whereColumn('ri.business_account', 'b.account')
                     ->where('ri.status', 'instock')
+                    ->where('ri.stock_available', '>', 0)
                     ->whereNotNull('ri.retail_price');
             })
             ->selectRaw("MIN({$sql}) AS nearest", $bindings)
@@ -293,6 +297,7 @@ abstract class ShopDiscovery
                     ->from('retail_inventory as ri')
                     ->whereColumn('ri.business_account', 'b.account')
                     ->where('ri.status', 'instock')
+                    ->where('ri.stock_available', '>', 0)
                     ->whereNotNull('ri.retail_price');
             })
             ->whereRaw("{$sql} <= ?", [...$bindings, $radius])

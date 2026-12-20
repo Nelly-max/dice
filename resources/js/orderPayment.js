@@ -206,7 +206,9 @@ function initPaymentPage() {
     });
 
     /* ---------------- send the STK prompt ---------------- */
-    const PHONE_RE = /^(?:\+254|254|0)?7\d{8}$/;
+    // any Kenyan mobile number: 07… or 01… (Safaricom also issues 011… and newer ranges such as
+    // 018…), written 07…, 7…, 254… or +254…. Safaricom itself decides whether it can take the prompt.
+    const PHONE_RE = /^(?:\+254|254|0)?[17]\d{8}$/;
 
     function showPhoneError(message) {
         if (!phoneError) return;
@@ -216,10 +218,10 @@ function initPaymentPage() {
     }
 
     async function sendPrompt() {
-        const phone = (phoneInput?.value || '').replace(/[\s-]/g, '');
+        const phone = (phoneInput?.value || '').replace(/[\s\-().]/g, '');
 
         if (!PHONE_RE.test(phone)) {
-            showPhoneError('Enter a Safaricom number like 0712 345 678.');
+            showPhoneError('Enter your M-Pesa number, like 0712 345 678 or 0110 123 456.');
             phoneInput?.focus();
             return;
         }
@@ -252,7 +254,7 @@ function initPaymentPage() {
 
             if (response.status === 422) {
                 const msg = data.errors?.phone?.[0] || data.message || 'Check the number and try again.';
-                if (data.errors?.phone) showPhoneError('Enter a Safaricom number like 0712 345 678.');
+                if (data.errors?.phone) showPhoneError('Enter your M-Pesa number, like 0712 345 678 or 0110 123 456.');
                 throw Object.assign(new Error(msg), { friendly: true });
             }
 

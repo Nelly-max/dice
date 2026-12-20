@@ -48,7 +48,7 @@ class PaymentController extends ApiController
 
         $request->merge([
             'invoice_id' => $invoice->id,
-            'phone' => str_replace(' ', '', (string) $request->input('phone')),
+            'phone' => preg_replace('/[\s\-().]/', '', (string) $request->input('phone')),
         ]);
 
         return $this->relay(app()->call([app(MpesaPaymentController::class), 'stkPush']));
