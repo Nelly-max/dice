@@ -115,41 +115,25 @@ class CrewController extends ApiController
 
     public function updateApplication(\Illuminate\Http\Request $request)
     {
-        [$code, $message, $error] = self::saveRiderApplication($request, (int) $this->customer()->id);
-
-        return $code === 200 ? $this->ok(['message' => $message]) : $this->fail($message, $code, $error);
-    }
-
-    /** true while documents and vehicle photos may still be changed (the application is not decided yet) */
-    public static function riderPhotosEditable(?string $status): bool
-    {
-        return in_array($status, ['pending', 'processing', 'rejected'], true);
-    }
-
-    /**
-     * Saves a rider's changed application / account (the app's edit page and the website's
-     * application page share it). Answers [200, message, null] or [code, message, error key].
-     */
-    public static function saveRiderApplication(\Illuminate\Http\Request $request, int $customerId): array
-    {
-        $rider = Rider::where('customer_id', $customerId)->first();
+        $c = $this->customer();
+        $rider = Rider::where('customer_id', $c->id)->first();
         if (!$rider || $rider->account_status === 'business') {
-            return [404, 'You don’t have a rider account yet. Apply first.', 'not_a_rider'];
+            return $this->fail('You don’t have a rider account yet. Apply first.', 404, 'not_a_rider');
         }
         $pd = RiderPersonalDetail::where('rider_id', $rider->id)->first();
         $car = RiderCarDetail::where('rider_id', $rider->id)->first();
 
         // once approved, documents and vehicle photos are view-only: the team checked them.
         // Only an application still being decided (pending / under review / turned down) may change them.
-        $photosLocked = !self::riderPhotosEditable($rider->account_status);
+        $photosLocked = !in_array($rider->account_status, ['pending', 'processing', 'rejected'], true);
         if ($photosLocked) {
             foreach (array_keys(self::RIDER_PHOTOS) as $field) {
                 if ($request->hasFile($field)) {
-                    return [
-                        422,
+                    return $this->fail(
                         'Documents and vehicle photos can’t be changed on an approved rider account. Call us on ' . config('smartmarket.contact.phone') . ' if one needs updating.',
-                        'documents_locked',
-                    ];
+                        422,
+                        'documents_locked'
+                    );
                 }
             }
         }
@@ -234,9 +218,9 @@ class CrewController extends ApiController
             ] + $saved['car']);
         });
 
-        return [200, $wasRejected
+        return $this->ok(['message' => $wasRejected
             ? 'Your application was updated and sent to the Smart Market team again.'
-            : 'Your rider account was updated.', null];
+            : 'Your rider account was updated.']);
     }
 
     /* ------------------------------------------------------------------ professional */
@@ -413,6 +397,8 @@ class CrewController extends ApiController
                 'count' => $r['count'],
                 'deduction_rate' => $r['deductionRate'],
                 'deduction' => $r['deduction'],
+                // the fee per distance and what the rider gets after the deduction (subject to change)
+                'rates' => \App\Support\RiderRates::bands(),
                 'paid' => $r['paid'],
                 'on_the_way' => $r['onTheWay'],
                 'payable' => $r['payable'],

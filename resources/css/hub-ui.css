@@ -2483,3 +2483,8 @@ body.hub-body .acct-shortcut > i.acct-row-go { width: auto; height: auto; backgr
 body.hub-body .hub-password .pass-hint { margin-top: -4px; color: var(--hub-muted); font-size: .78rem; text-align: left; }
 body.hub-body .hub-password .pass-show { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; color: var(--hub-ink-2); font-size: .85rem; font-weight: 700; cursor: pointer; }
 body.hub-body .hub-password .pass-show input { accent-color: var(--hub-accent); }
+
+/* Finance: the rider's delivery rates (Hub/finance, App\Support\RiderRates) */
+body.hub-body .fin-rates .fin-rates-earn { color: var(--hub-accent); }
+body.hub-body .fin-rates .fin-rates-note { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 12px 16px 16px; color: var(--hub-muted); font-size: .82rem; line-height: 1.5; }
+body.hub-body .fin-rates .fin-rates-note i { margin-top: 3px; color: var(--hub-accent); }

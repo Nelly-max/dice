@@ -80,6 +80,50 @@
                     @if ($rider['payTo']) Payouts go to <b>{{ $rider['payTo'] }}</b>. @endif
                 </p>
             </section>
+
+            {{-- delivery rates: the fee per distance (the same bands checkout charges) and what the
+                 rider gets after Smart Market's deduction (App\Support\RiderRates) --}}
+            @php $rates = \App\Support\RiderRates::bands(); $ratePct = rtrim(rtrim(number_format(\App\Support\RiderRates::rate(), 2), '0'), '.'); @endphp
+            @if ($rates)
+                <section class="table-top hub-table-card fin-rates" aria-labelledby="finRatesTitle">
+                    <div class="top hub-table-head">
+                        <div class="hub-table-title">
+                            <h2 class="table_heading" id="finRatesTitle">Delivery rates</h2>
+                            <span class="hub-count">{{ count($rates) }}</span>
+                        </div>
+                    </div>
+
+                    <div class="hub-table-wrap">
+                        <table class="table hub-table hub-table--full">
+                            <thead>
+                                <tr>
+                                    <th>Distance</th>
+                                    <th class="is-num">Delivery fee</th>
+                                    <th class="is-num">Smart Market ({{ $ratePct }}%)</th>
+                                    <th class="is-num">You get</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($rates as $r)
+                                    <tr>
+                                        <td data-label="Distance"><strong>{{ $r['range'] }}</strong></td>
+                                        <td data-label="Delivery fee" class="is-num">{{ $kes($r['fee']) }}</td>
+                                        <td data-label="Smart Market ({{ $ratePct }}%)" class="is-num">− {{ $kes($r['deduction']) }}</td>
+                                        <td data-label="You get" class="is-num"><strong class="fin-rates-earn">{{ $kes($r['earn']) }}</strong></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="fin-rates-note">
+                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                        Rates are subject to change. The delivery fee depends on the road distance from the shop to the customer;
+                        beyond the last range, the last range's fee applies. Some Cooking Gas and Water shops set their own delivery fee,
+                        and you still get that fee less {{ $ratePct }}%.
+                    </p>
+                </section>
+            @endif
         @else
             <section class="hd-stats fin-stats" aria-label="Summary">
                 <div class="hd-stat">
