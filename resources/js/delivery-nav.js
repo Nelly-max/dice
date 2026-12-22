@@ -306,6 +306,22 @@ function glideCamera(done) {
 
 let directions = null;
 
+/** Google's encoded polyline → [{lat, lng}] */
+function decodePolyline(str) {
+    const pts = [];
+    let i = 0, lat = 0, lng = 0;
+    while (i < str.length) {
+        for (const k of [0, 1]) {
+            let shift = 0, out = 0, b;
+            do { b = str.charCodeAt(i++) - 63; out |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+            const d = out & 1 ? ~(out >> 1) : out >> 1;
+            if (k === 0) lat += d; else lng += d;
+        }
+        pts.push({ lat: lat / 1e5, lng: lng / 1e5 });
+    }
+    return pts;
+}
+
 async function route(force = false) {
     const to = target();
     if (!S.map || !S.me || !to) { clearRoute(); return; }
@@ -316,20 +332,34 @@ async function route(force = false) {
     S.route.at = now;
 
     try {
-        directions ??= new google.maps.DirectionsService();
-        const ask = { origin: S.me, destination: to, travelMode: google.maps.TravelMode.DRIVING };
-        let res;
-        try {
-            // with live traffic where the key allows it
-            res = await directions.route({ ...ask, drivingOptions: { departureTime: new Date(), trafficModel: 'bestguess' } });
-        } catch {
-            res = await directions.route(ask);
+        // 1) the server: Google Routes for a MOTORBIKE (two-wheeler roads), the shortest of its
+        //    routes (Api\V1\RiderController::route, the same one the app uses)
+        let got = null;
+        if (root.dataset.urlRoute) {
+            try {
+                const u = `${root.dataset.urlRoute}?from=${S.me.lat.toFixed(6)},${S.me.lng.toFixed(6)}&to=${to.lat.toFixed(6)},${to.lng.toFixed(6)}`;
+                const r = (await api(u))?.data;
+                if (r?.polyline) got = { path: decodePolyline(r.polyline), m: r.meters, s: r.seconds };
+            } catch (e) { console.warn('[delivery] motorbike route', e?.message || e); }
         }
-        const leg = res.routes[0].legs[0];
-        const path = [];
-        leg.steps.forEach((st) => st.path.forEach((p) => path.push({ lat: p.lat(), lng: p.lng() })));
-        S.route.path = path;
-        S.route.total = { m: leg.distance.value, s: (leg.duration_in_traffic || leg.duration).value };
+        // 2) otherwise Google Directions in the browser (car roads): the shortest of its alternatives
+        if (!got) {
+            directions ??= new google.maps.DirectionsService();
+            const ask = { origin: S.me, destination: to, travelMode: google.maps.TravelMode.DRIVING, provideRouteAlternatives: true };
+            let res;
+            try {
+                // with live traffic where the key allows it
+                res = await directions.route({ ...ask, drivingOptions: { departureTime: new Date(), trafficModel: 'bestguess' } });
+            } catch {
+                res = await directions.route(ask);
+            }
+            const leg = res.routes.map((x) => x.legs[0]).sort((a, b) => a.distance.value - b.distance.value)[0];
+            const path = [];
+            leg.steps.forEach((st) => st.path.forEach((p) => path.push({ lat: p.lat(), lng: p.lng() })));
+            got = { path, m: leg.distance.value, s: (leg.duration_in_traffic || leg.duration).value };
+        }
+        S.route.path = got.path;
+        S.route.total = { m: got.m, s: got.s };
         S.route.target = to;
         drawRoute();
         progress();

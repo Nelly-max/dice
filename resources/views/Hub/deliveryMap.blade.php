@@ -45,6 +45,7 @@
      data-dropoff-lat="{{ $delivery->dropoff_latitude }}" data-dropoff-lng="{{ $delivery->dropoff_longitude }}"
      data-rider-lat="{{ $riderLocation->latitude ?? '' }}" data-rider-lng="{{ $riderLocation->longitude ?? '' }}"
      data-url-state="{{ route('rider.delivery.state', $delivery->id) }}"
+     data-url-route="{{ route('rider.route.web') }}"
      data-url-arrived="{{ route('rider.delivery.arrived-shop', $delivery->id) }}"
      data-url-pickup="{{ route('rider.delivery.pickup', $delivery->id) }}"
      data-url-start="{{ route('rider.delivery.start', $delivery->id) }}"

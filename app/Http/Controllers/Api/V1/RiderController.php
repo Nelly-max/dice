@@ -301,7 +301,9 @@ class RiderController extends ApiController
     /**
      * The road route the map draws (the website's delivery-nav.js asks Google Directions in the
      * browser; the app asks through the server, with the server key). Motorbike first
-     * (TWO_WHEELER), then car roads (DRIVE) where Google has no two-wheeler route.
+     * (TWO_WHEELER), then car roads (DRIVE) where Google has no two-wheeler route. Google's
+     * alternatives are asked for too, and the SHORTEST one (fewest metres) is used.
+     * The website's delivery map uses this as well (route rider.route.web).
      * Answers the encoded polyline, metres and seconds. Cached 2 minutes per ~50 m.
      */
     public function route(\Illuminate\Http\Request $request)
@@ -318,7 +320,7 @@ class RiderController extends ApiController
         }
 
         $round = fn ($v) => round($v, 3); // ~100 m: nearby fixes share a cached route
-        $cacheKey = 'rider.route.' . md5(implode(',', [$round($fLat), $round($fLng), $round($tLat), $round($tLng)]));
+        $cacheKey = 'rider.route.short.' . md5(implode(',', [$round($fLat), $round($fLng), $round($tLat), $round($tLng)]));
 
         $route = \Illuminate\Support\Facades\Cache::remember($cacheKey, 120, function () use ($fLat, $fLng, $tLat, $tLng, $key) {
             foreach (['TWO_WHEELER', 'DRIVE'] as $mode) {
@@ -334,10 +336,17 @@ class RiderController extends ApiController
                             'travelMode' => $mode,
                             'routingPreference' => $mode === 'DRIVE' ? 'TRAFFIC_AWARE' : 'TRAFFIC_UNAWARE',
                             'polylineQuality' => 'HIGH_QUALITY',
+                            'computeAlternativeRoutes' => true,
                             'languageCode' => 'en-US',
                             'units' => 'METRIC',
                         ]);
-                    $r = $res->successful() ? ($res->json('routes.0') ?? null) : null;
+                    // the shortest of Google's routes (its first is the fastest, often longer)
+                    $r = $res->successful()
+                        ? collect($res->json('routes') ?? [])
+                            ->filter(fn ($x) => !empty($x['polyline']['encodedPolyline']))
+                            ->sortBy(fn ($x) => (int) ($x['distanceMeters'] ?? PHP_INT_MAX))
+                            ->first()
+                        : null;
                     if ($r && !empty($r['polyline']['encodedPolyline'])) {
                         return [
                             'mode' => $mode === 'TWO_WHEELER' ? 'motorbike' : 'car',

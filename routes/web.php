@@ -760,6 +760,11 @@ use App\Models\Customer\Cart;
         Route::post('/rider/delivery/{delivery}/start', [RiderController::class, 'startDelivery'])
             ->name('rider.delivery.start');
 
+        // the delivery map's road route: motorbike, the shortest (same as the app's /api/v1/rider/route)
+        Route::get('/rider/route', [\App\Http\Controllers\Api\V1\RiderController::class, 'route'])
+            ->middleware('throttle:30,1')
+            ->name('rider.route.web');
+
         // the delivery map: where a delivery is up to, and handing the order to the customer
         Route::get('/rider/delivery/{delivery}/state', [RiderController::class, 'deliveryState'])
             ->name('rider.delivery.state');
