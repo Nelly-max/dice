@@ -35,6 +35,7 @@ const S = {
     route: { line: null, casing: null, path: [], total: { m: 0, s: 0 }, at: 0, target: null, busy: false },
     follow: true,
     view: 'drive',   // drive | route (route button)
+    face: false,     // drive view turned to face the way the rider is going (route button)
     sentAt: 0,
     sentPos: null,
     busy: false,
@@ -204,8 +205,9 @@ const vector = () => !!S.map && typeof S.map.getRenderingType === 'function'
 */
 function camHeading() {
     const cur = S.map.getHeading() || 0;
-    if (!Number.isFinite(S.heading)) return cur;
-    let d = ((S.heading - cur + 540) % 360) - 180;
+    const want = S.face ? S.heading : 0;      // north up until the route button turns the map
+    if (!Number.isFinite(want)) return cur;
+    let d = ((want - cur + 540) % 360) - 180;
     if (Math.abs(d) < 3) return cur;          // tiny wobbles of the GPS heading: keep still
     return (cur + d * 0.35 + 360) % 360;
 }
@@ -246,20 +248,33 @@ function overview() {
     google.maps.event.addListenerOnce(S.map, 'idle', () => { if (S.map.getZoom() > 17) S.map.setZoom(17); });
 }
 
-/** the route button: whole route ⇄ drive view; the recenter button only after moving the map by hand */
+/*
+| The route button, tap by tap:
+|   driving view (north up) → turned to face the way you're going → the whole route → driving view …
+| The recenter button shows only after moving the map by hand.
+*/
 function toggleView() {
-    if (S.view === 'route') setFollow(true);
-    else overview();
+    if (S.view === 'route') { S.face = false; setFollow(true); return; }
+    if (!S.face) {
+        S.face = true;
+        if (!Number.isFinite(S.heading) && S.me && S.route.path.length > 1) S.heading = bearing(S.me, S.route.path[1]);   // standing still: face along the route
+        setFollow(true);
+        return;
+    }
+    S.face = false;
+    overview();
 }
 
 function viewButtons() {
     const r = $('[data-dn-overview]');
     if (r) {
         const route = S.view === 'route';
-        r.classList.toggle('is-on', route);
-        r.innerHTML = `<i class="fa-solid ${route ? 'fa-location-arrow' : 'fa-route'}" aria-hidden="true"></i>`;
-        r.setAttribute('aria-label', route ? 'Back to the driving view' : 'See the whole route');
-        r.title = route ? 'Driving view' : 'Whole route';
+        const facing = !route && S.face;
+        r.classList.toggle('is-on', route || facing);
+        r.innerHTML = `<i class="fa-solid ${route ? 'fa-location-arrow' : facing ? 'fa-map' : 'fa-route'}" aria-hidden="true"></i>`;
+        const label = route ? 'Back to the driving view' : facing ? 'See the whole route' : 'Face the way you are going';
+        r.setAttribute('aria-label', label);
+        r.title = label;
     }
     const c = $('[data-dn-recenter]');
     if (c) c.hidden = S.follow || S.view === 'route';
@@ -269,7 +284,7 @@ function viewButtons() {
 function glideCamera(done) {
     if (!vector() || !S.me) { done(); return; }
     const from = { c: S.map.getCenter(), z: S.map.getZoom() || 16, t: S.map.getTilt() || 0, h: S.map.getHeading() || 0 };
-    const to = { z: Math.max(from.z, 17.5), t: 45, h: Number.isFinite(S.heading) ? S.heading : from.h };
+    const to = { z: Math.max(from.z, 17.5), t: 45, h: !S.face ? 0 : Number.isFinite(S.heading) ? S.heading : from.h };
     const turn = ((to.h - from.h + 540) % 360) - 180;   // the short way round
     const t0 = performance.now(), ms = 900;
     cancelAnimationFrame(S.timers.cam);
