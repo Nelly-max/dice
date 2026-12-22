@@ -38,10 +38,12 @@
                     <div class="account-detail">
     
                         <h1 class="sub-heading">Personal Details</h1>
+
+                        <p class="req-note"><span class="req-mark" aria-hidden="true">*</span> Fields marked with a star are required.</p>
     
     
                         <span>
-                            <h4>Name</h4>
+                            <h4>Name <span class="req-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span></h4>
     
                             <div class="required-input">
                                 <input type="text"
@@ -50,13 +52,12 @@
                                        placeholder="Your Name"
                                        required>
     
-                                <h6 class="required">*</h6>
                             </div>
                         </span>
     
     
                         <span>
-                            <h4>Phone</h4>
+                            <h4>Phone <span class="req-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span></h4>
     
                             <div class="required-input">
                                 <input type="text"
@@ -66,13 +67,12 @@
                                        placeholder="eg. 0701234567"
                                        required>
     
-                                <h6 class="required">*</h6>
                             </div>
                         </span>
     
     
                         <span>
-                            <h4>Email</h4>
+                            <h4>Email <span class="req-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span></h4>
     
                             <div class="required-input">
                                 <input type="email"
@@ -81,13 +81,12 @@
                                        placeholder="eg. myname@gmail.com"
                                        required>
     
-                                <h6 class="required">*</h6>
                             </div>
                         </span>
     
     
                         <span>
-                            <h4>ID Number</h4>
+                            <h4>ID Number <span class="req-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span></h4>
     
                             <div class="required-input">
                                 <input type="text"
@@ -96,13 +95,12 @@
                                        placeholder="National ID No."
                                        required>
     
-                                <h6 class="required">*</h6>
                             </div>
                         </span>
     
     
                         <span>
-                            <h4>Licence No.</h4>
+                            <h4>Licence No. <span class="opt-mark">(optional)</span></h4>
     
                             <div class="required-input">
                                 <input type="text"
@@ -115,7 +113,7 @@
     
     
                         <span>
-                            <h4>Date Of Birth</h4>
+                            <h4>Date Of Birth <span class="opt-mark">(optional)</span></h4>
     
                             <input type="date"
                                    name="date_of_birth"
@@ -140,7 +138,7 @@
     
     
                         <span>
-                            <h4>Mpesa Number</h4>
+                            <h4>M-Pesa Number <span class="req-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span></h4>
     
                             <div class="required-input">
     
@@ -150,7 +148,6 @@
                                        class="mobile-number"
                                        placeholder="Mpesa Number">
     
-                                <h6 class="required">*</h6>
     
                             </div>
     
@@ -173,7 +170,7 @@
     
                         <span>
     
-                            <h4>Plate Number</h4>
+                            <h4>Plate Number <span class="req-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span></h4>
     
                             <div class="required-input">
     
@@ -184,7 +181,6 @@
                                     oninput="this.value = this.value.toUpperCase()"
                                     required>
 
-                                <h6 class="required">*</h6>
     
                             </div>
     
@@ -192,7 +188,7 @@
     
                         <span>
     
-                            <h4>Vehicle Make</h4>
+                            <h4>Vehicle Make <span class="opt-mark">(optional)</span></h4>
     
                             <div class="required-input">
     
@@ -210,7 +206,7 @@
     
                         <span>
     
-                            <h4>Vehicle Model</h4>
+                            <h4>Vehicle Model <span class="opt-mark">(optional)</span></h4>
     
                             <div class="required-input">
     
@@ -230,16 +226,12 @@
                             <h4>Vehicle Type</h4>
     
     
-                            <select name="vehicle_type" required>
-    
-                                <option value="">
-                                    Select Vehicle Type
-                                </option>
-    
-    
+                            <select name="vehicle_type">
+
+                                {{-- motorbike is the default; the other types come later --}}
                                 <option value="motorcycle"
-                                    {{ old('vehicle_type') == 'motorcycle' ? 'selected' : '' }}>
-                                    Motorcycle
+                                    {{ old('vehicle_type', 'motorcycle') == 'motorcycle' ? 'selected' : '' }}>
+                                    Motorbike
                                 </option>
     
     
@@ -267,13 +259,12 @@
     
                         <span>
     
-                            <h4>County</h4>
+                            <h4>County <span class="req-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span></h4>
     
                             <div class="required-input">
     
                                 {{-- County --}}
                                 @include('partials.Hub.picker', ['name' => 'county_id', 'label' => 'County', 'options' => $counties, 'value' => old('county_id'), 'required' => true])
-                                <h6 class="required">*</h6>
     
                             </div>
     
@@ -286,12 +277,11 @@
     
                         <span>
     
-                            <h4>Town</h4>
+                            <h4>Town <span class="opt-mark">(optional)</span></h4>
     
                             <div class="required-input">
                                 {{-- Town --}}
                                 @include('partials.Hub.picker', ['name' => 'town_id', 'label' => 'Town', 'options' => [], 'value' => old('town_id'), 'required' => false])
-                                <h6 class="required">*</h6>
     
                             </div>
     
@@ -302,12 +292,11 @@
     
                         <span>
     
-                            <h4>Place</h4>
+                            <h4>Place <span class="opt-mark">(optional)</span></h4>
 
                             <div class="required-input">
                                 {{-- Place --}}
                                 @include('partials.Hub.picker', ['name' => 'place_id', 'label' => 'Place', 'options' => [], 'value' => old('place_id')])
-                                <h6 class="required">*</h6>
                             </div>
     
     
@@ -344,8 +333,7 @@
                             <span>
     
                                 <h4>
-                                    Passport size photo
-                                </h4>
+                                    Passport size photo <span class="req-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span></h4>
     
     
                                 <label class="file-select"
@@ -395,12 +383,8 @@
                                 <div class="required-input">
     
                                     <h4>
-                                        National ID (front)
-                                    </h4>
+                                        National ID (front) <span class="req-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span></h4>
     
-                                    <h6 class="required">
-                                        *
-                                    </h6>
     
                                 </div>
     
@@ -438,12 +422,8 @@
                                 <div class="required-input">
     
                                     <h4>
-                                        National ID (back)
-                                    </h4>
+                                        National ID (back) <span class="req-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span></h4>
     
-                                    <h6 class="required">
-                                        *
-                                    </h6>
     
                                 </div>
     
@@ -496,8 +476,7 @@
                             <span>
     
                                 <h4>
-                                    Licence Photo
-                                </h4>
+                                    Licence Photo <span class="opt-mark">(optional)</span></h4>
     
     
                                 <label class="file-select"
@@ -551,12 +530,8 @@
                                 <div class="required-input">
     
                                     <h4>
-                                        Vehicle (front)
-                                    </h4>
+                                        Vehicle (front) <span class="req-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span></h4>
     
-                                    <h6 class="required">
-                                        *
-                                    </h6>
     
                                 </div>
     
@@ -594,12 +569,8 @@
                                 <div class="required-input">
     
                                     <h4>
-                                        Vehicle (side)
-                                    </h4>
+                                        Vehicle (side) <span class="req-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span></h4>
     
-                                    <h6 class="required">
-                                        *
-                                    </h6>
     
                                 </div>
     
@@ -637,12 +608,8 @@
                                 <div class="required-input">
     
                                     <h4>
-                                        Vehicle (back)
-                                    </h4>
+                                        Vehicle (back) <span class="req-mark" aria-hidden="true">*</span><span class="sr-only"> (required)</span></h4>
     
-                                    <h6 class="required">
-                                        *
-                                    </h6>
     
                                 </div>
     
@@ -698,8 +665,7 @@
     
     
                                 <h4>
-                                    Vehicle Logbook
-                                </h4>
+                                    Vehicle Logbook <span class="opt-mark">(optional)</span></h4>
     
     
                                 <label class="file-select"

@@ -11,6 +11,14 @@ class Reuse
 {
     public static function call(object $target, string $method, ...$args)
     {
-        return (fn () => $this->{$method}(...$args))->call($target);
+        // a closure scoped to the controller's class may call its private methods;
+        // it takes the controller as an argument, so no $this in this static method
+        $caller = \Closure::bind(
+            static fn (object $obj, array $a) => $obj->{$method}(...$a),
+            null,
+            get_class($target)
+        );
+
+        return $caller($target, $args);
     }
 }

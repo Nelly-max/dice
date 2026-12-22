@@ -6,7 +6,7 @@ export default defineConfig({
         host: '0.0.0.0',
         port: 5173,
         hmr: {
-        host: '192.168.100.28',
+        host: '192.168.100.17',
         },
     },
     plugins: [
@@ -35,6 +35,7 @@ export default defineConfig({
                 'resources/css/shop-pages.css',    // category / offer pages of the product shops
                 'resources/css/ui-controls.css',   // custom select + date picker (every page)
                 'resources/css/skeleton.css',      // skeleton loading (every page)
+                'resources/css/delivery-nav.css',  // rider delivery map page (layouts/delivery)
 
 
                 'resources/js/softnav.js',
@@ -54,6 +55,7 @@ export default defineConfig({
                 'resources/js/hubnav.js',
                 'resources/js/calendar.js',
                 'resources/js/deliveryMap.js',     // rider delivery map (layouts/delivery)
+                'resources/js/delivery-nav.js',    // rider delivery map page (layouts/delivery)
                 'resources/js/toast.js',
                 'resources/js/services-ui.js',     // Cooking Gas + Home City
                 'resources/js/quick-switch.js',    // floating subdivision switcher

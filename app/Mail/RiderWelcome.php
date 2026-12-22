@@ -10,8 +10,9 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Welcome email to a new rider, sent when they apply (Hub\RiderController@apply):
- * what happens next, the rider terms in short (incl. the 10% service fee) and how payment works.
+ * Sent when someone applies to be a rider (Hub\RiderController@apply): a short note that the
+ * application was received and is being reviewed. The terms, the M-Pesa number and the rider
+ * account come in the hub's activation email on approval.
  * From config('mail.team') — team@smartmarket.co.ke unless MAIL_TEAM_ADDRESS says otherwise.
  */
 class RiderWelcome extends Mailable
@@ -33,7 +34,7 @@ class RiderWelcome extends Mailable
         return new Envelope(
             from: new Address($team['address'], $team['name']),
             replyTo: [new Address($team['address'], $team['name'])],
-            subject: 'Welcome to Smart Market Riders',
+            subject: 'We have received your rider application',
         );
     }
 

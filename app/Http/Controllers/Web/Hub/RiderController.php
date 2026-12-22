@@ -401,7 +401,8 @@ public function updateRider(Request $request)
 
 
             // Vehicle
-            'vehicle_type' => 'required|in:motorcycle,car,bicycle,van,truck',
+            // optional: a motorbike unless another type is chosen
+            'vehicle_type' => 'nullable|in:motorcycle,car,bicycle,van,truck',
             // make and model are optional (the columns are NOT NULL, so blanks are saved as '')
             'vehicle_make' => 'nullable|string|max:60',
             'vehicle_model' => 'nullable|string|max:60',
@@ -798,7 +799,7 @@ public function updateRider(Request $request)
                 'rider_id' => $rider->id,
 
 
-                'vehicle_type' => $request->vehicle_type,
+                'vehicle_type' => $request->vehicle_type ?: 'motorcycle',
 
 
                 'vehicle_make' => (string) ($request->vehicle_make ?? ''),
@@ -1066,6 +1067,20 @@ public function updateRider(Request $request)
                 'success' => false
             ]);
 
+        }
+
+
+        /*
+        | The rider gets the full 15 seconds from the moment their phone or browser
+        | first shows the offer, however long it took to reach them (a check every
+        | few seconds, a slow network, the two servers' clocks). The business app's
+        | rider search reads the same expires_at, so it waits for these 15 seconds.
+        */
+        if (\Illuminate\Support\Facades\Cache::add('rider-offer-seen.' . $request->id, 1, now()->addMinutes(10))) {
+            $full = now()->addSeconds(15);
+            if (!$request->expires_at || $request->expires_at->lt($full)) {
+                $request->update(['expires_at' => $full]);
+            }
         }
 
 

@@ -85,7 +85,7 @@ class PaymentController extends ApiController
             'status' => $invoice->status,
             'payment_method' => $invoice->payment_method,
             'payment_account' => $invoice->payment_account,
-            'paybill' => (string) config('mpesa.shortcode'),
+            'paybill' => (string) config('mpesa.paybill', '1326358'),
             'subtotal' => MobileShape::money($invoice->subtotal),
             'delivery_fee' => MobileShape::money($invoice->delivery_fee),
             'discount' => MobileShape::money($invoice->discount),

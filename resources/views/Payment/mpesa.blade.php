@@ -16,7 +16,7 @@
     $total = (float) $invoice->total_amount;
     $paid = (float) ($invoice->amount_paid ?? 0);
     $balance = max(0, $total - $paid);
-    $paybillNo = $paybill ?? '117450';
+    $paybillNo = $paybill ?? config('mpesa.paybill', '1326358');
     $phone = preg_replace('/^(?:\+?254)/', '0', (string) ($invoice->phone_number ?? ''));
 @endphp
 

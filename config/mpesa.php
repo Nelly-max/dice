@@ -10,6 +10,10 @@ return [
 
     'shortcode' => env('MPESA_C2B_SHORTCODE'),
 
+    // the Paybill customers pay to from the M-Pesa menu (shown on the payment page and in the app):
+    // MPESA_PAYBILL, else the C2B shortcode, else Smart Market's Paybill 1326358
+    'paybill' => env('MPESA_PAYBILL', env('MPESA_C2B_SHORTCODE', env('MPESA_SHORTCODE', '1326358'))),
+
     'passkey' => env('MPESA_STK_PASSKEY'),
 
     /*

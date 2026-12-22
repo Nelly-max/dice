@@ -153,7 +153,8 @@ class CrewController extends ApiController
             'county_id' => 'required|integer|exists:physical_counties,id',
             'town_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('physical_towns', 'id')->where('physical_county_id', (int) $request->input('county_id'))],
             'place_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('physical_places', 'id')->where('physical_town_id', (int) $request->input('town_id'))],
-            'vehicle_type' => 'required|in:motorcycle,car,bicycle,van,truck',
+            // optional: a motorbike unless another type is chosen
+            'vehicle_type' => 'nullable|in:motorcycle,car,bicycle,van,truck',
             'vehicle_make' => 'nullable|string|max:60',
             'vehicle_model' => 'nullable|string|max:60',
             'plate_number' => 'required|string|max:20',
@@ -211,7 +212,7 @@ class CrewController extends ApiController
                 RiderPersonalDetail::updateOrCreate(['rider_id' => $rider->id], $saved['personal']);
             }
             RiderCarDetail::updateOrCreate(['rider_id' => $rider->id], [
-                'vehicle_type' => $v['vehicle_type'],
+                'vehicle_type' => ($v['vehicle_type'] ?? null) ?: 'motorcycle',
                 'vehicle_make' => (string) ($v['vehicle_make'] ?? ''),
                 'vehicle_model' => (string) ($v['vehicle_model'] ?? ''),
                 'plate_number' => strtoupper($v['plate_number']),
