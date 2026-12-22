@@ -138,7 +138,10 @@ function initMap() {
     if (!root || !window.google?.maps || S.map) return;
     const start = S.me || S.pickup || S.dropoff || { lat: -1.286389, lng: 36.817223 };
 
-    const mapId = root.dataset.mapId;   // GOOGLE_MAPS_MAP_ID: a vector map (tilted drive view)
+    // GOOGLE_MAPS_MAP_ID: a vector map, which can turn to face the way the rider is going and tilt.
+    // Without one Google gives a flat map that can't turn: Google's own DEMO_MAP_ID keeps it working
+    // until a Map ID of our own (Cloud Console > Map Management, type Vector) is set in .env.
+    const mapId = root.dataset.mapId || 'DEMO_MAP_ID';
     S.map = new google.maps.Map(document.getElementById('dnMap'), {
         center: start,
         zoom: 16,
@@ -188,17 +191,29 @@ function sheetOffset() {
 
 /*
 | Camera: two views, switched with the route button (top right)
-|   drive  – follows the rider, close in (tilted where the map is a vector map)
+|   drive  – follows the rider, close in, turned to face the way they're going and tilted
 |   route  – the whole delivery: the rider, the shop and the customer, and the route
 | Moving the map by hand stops following; the blue button brings the drive view back.
 */
 const vector = () => !!S.map && typeof S.map.getRenderingType === 'function'
     && S.map.getRenderingType() === google.maps.RenderingType?.VECTOR;
 
+/*
+| Drive view faces the way the rider is going (heading up), like before: the map turns with the
+| rider's direction. The turn is eased and takes the short way round (350° → 10° is 20°, not 340°).
+*/
+function camHeading() {
+    const cur = S.map.getHeading() || 0;
+    if (!Number.isFinite(S.heading)) return cur;
+    let d = ((S.heading - cur + 540) % 360) - 180;
+    if (Math.abs(d) < 3) return cur;          // tiny wobbles of the GPS heading: keep still
+    return (cur + d * 0.35 + 360) % 360;
+}
+
 function followCamera() {
     if (!S.map || !S.follow || !S.me || S.view !== 'drive') return;
     if (vector()) {
-        S.map.moveCamera({ center: S.me, zoom: Math.max(S.map.getZoom() || 0, 17.5), tilt: 45, heading: 0 });
+        S.map.moveCamera({ center: S.me, zoom: Math.max(S.map.getZoom() || 0, 17.5), tilt: 45, heading: camHeading() });
         return;
     }
     S.map.panTo(S.me);
@@ -254,7 +269,8 @@ function viewButtons() {
 function glideCamera(done) {
     if (!vector() || !S.me) { done(); return; }
     const from = { c: S.map.getCenter(), z: S.map.getZoom() || 16, t: S.map.getTilt() || 0, h: S.map.getHeading() || 0 };
-    const to = { z: Math.max(from.z, 17.5), t: 45 };
+    const to = { z: Math.max(from.z, 17.5), t: 45, h: Number.isFinite(S.heading) ? S.heading : from.h };
+    const turn = ((to.h - from.h + 540) % 360) - 180;   // the short way round
     const t0 = performance.now(), ms = 900;
     cancelAnimationFrame(S.timers.cam);
     const ease = (k) => 1 - Math.pow(1 - k, 3);
@@ -264,7 +280,7 @@ function glideCamera(done) {
             center: { lat: from.c.lat() + (S.me.lat - from.c.lat()) * k, lng: from.c.lng() + (S.me.lng - from.c.lng()) * k },
             zoom: from.z + (to.z - from.z) * k,
             tilt: from.t + (to.t - from.t) * k,
-            heading: from.h * (1 - k),
+            heading: (from.h + turn * k + 360) % 360,
         });
         if (k < 1) S.timers.cam = requestAnimationFrame(step); else done();
     };
@@ -427,7 +443,7 @@ function glide(marker, from, to) {
         const k = Math.min(1, (t - t0) / ms);
         const p = { lat: from.lat + (to.lat - from.lat) * k, lng: from.lng + (to.lng - from.lng) * k };
         marker.setPosition(p);
-        if (vector() && S.follow && S.view === 'drive') S.map.moveCamera({ center: p });   // camera rides along
+        if (vector() && S.follow && S.view === 'drive') S.map.moveCamera({ center: p, heading: camHeading() });   // camera rides along, turned to the way the rider goes
         if (k < 1) S.timers.glide = requestAnimationFrame(step);
     };
     S.timers.glide = requestAnimationFrame(step);
