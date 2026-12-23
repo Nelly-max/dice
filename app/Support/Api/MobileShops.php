@@ -124,20 +124,28 @@ class MobileShops
         try {
             $media = rtrim((string) config('app.media_url'), '/');
 
-            return \Illuminate\Support\Facades\Cache::remember('mobile.divisions', 300, fn () => \App\Models\MajorDivision::whereHas('subDivisions', fn ($q) => $q->where('status', 'active'))
+            // each group with its subdivisions, as the app reads them
+            $shape = fn ($groups) => collect($groups)->map(fn ($major) => [
+                'id' => $major->id,
+                'name' => $major->name,
+                'subdivisions' => $major->subDivisions->map(fn ($sub) => [
+                    'id' => $sub->id,
+                    'name' => $sub->name,
+                    'weblink' => $sub->weblink,
+                    'logo' => !empty($sub->logo) ? $media . '/' . ltrim($sub->logo, '/') : null,
+                    'screen' => self::screenFor((string) $sub->name, (string) $sub->weblink),
+                ])->values()->all(),
+            ])->values()->all();
+
+            // the hub's subdivision categories when any are active (App\Support\SubdivisionCategories,
+            // cached there for 2 minutes), else the major divisions as before
+            if ($sections = \App\Support\SubdivisionCategories::sections()) {
+                return $shape($sections);
+            }
+
+            return \Illuminate\Support\Facades\Cache::remember('mobile.divisions', 300, fn () => $shape(\App\Models\MajorDivision::whereHas('subDivisions', fn ($q) => $q->where('status', 'active'))
                 ->with(['subDivisions' => fn ($q) => $q->where('status', 'active')])
-                ->get()
-                ->map(fn ($major) => [
-                    'id' => $major->id,
-                    'name' => $major->name,
-                    'subdivisions' => $major->subDivisions->map(fn ($sub) => [
-                        'id' => $sub->id,
-                        'name' => $sub->name,
-                        'weblink' => $sub->weblink,
-                        'logo' => !empty($sub->logo) ? $media . '/' . ltrim($sub->logo, '/') : null,
-                        'screen' => self::screenFor((string) $sub->name, (string) $sub->weblink),
-                    ])->values()->all(),
-                ])->values()->all());
+                ->get()));
         } catch (\Throwable $e) {
             report($e);
             self::$divisionsFailed = true;

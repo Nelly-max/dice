@@ -2493,3 +2493,26 @@ body.hub-body .fin-rates .fin-rates-note i { margin-top: 3px; color: var(--hub-a
 body.hub-body .account-details .req-mark { color: #dc2626; font-weight: 900; margin-left: 2px; }
 body.hub-body .account-details .opt-mark { color: var(--hub-muted); font-size: .78em; font-weight: 600; margin-left: 4px; }
 body.hub-body .account-details .req-note { margin: 0 0 6px; color: var(--hub-muted); font-size: .85rem; }
+
+/* Orders: a "View order" button on each card on phones (the table keeps its chevron) */
+body.hub-body .hub-table td.is-action.has-btn .hub-view-label { display: none; }
+@media (max-width: 700px) {
+    body.hub-body .hub-table tbody tr td.is-action.has-btn { position: static; display: flex; width: auto; margin-top: 8px; }
+    body.hub-body .hub-table tbody tr td.is-action.has-btn a {
+        flex: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 42px;
+        border-radius: 12px;
+        background: var(--hub-accent);
+        color: #fff;
+        font-size: .9rem;
+        font-weight: 800;
+        text-decoration: none;
+    }
+    body.hub-body .hub-table tbody tr td.is-action.has-btn a:hover { background: var(--hub-accent-strong); }
+    body.hub-body .hub-table td.is-action.has-btn .hub-view-label { display: inline; }
+    body.hub-body .hub-table tbody tr td.is-action.has-btn a i { width: auto; height: auto; background: none; color: #fff; font-size: .8rem; }
+}

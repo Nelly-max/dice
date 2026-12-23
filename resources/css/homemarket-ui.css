@@ -2572,3 +2572,53 @@ body[data-subdivision] main.wrapper > .static-banners .static-banner:hover img {
 @media (prefers-reduced-motion: reduce) {
     body[data-subdivision] :is(.static-banners img, .hm-leaflets .card) { transition: none; }
 }
+
+/* =====================================================================
+   No line under the subdivision header (every subdivision, all widths):
+   the category chips sit straight on the page. A soft shadow comes back
+   only while the phone header is tucked up over the scrolling page.
+   ===================================================================== */
+body[data-subdivision] .hm-header { border-bottom: 0; box-shadow: none; }
+body[data-subdivision] .hm-categories { border-bottom: 0; }
+@media (max-width: 899.98px) {
+    body[data-subdivision] .hm-header.is-compact { box-shadow: 0 6px 18px rgba(34, 20, 13, .1); }
+}
+
+/* =====================================================================
+   Smooth compact header, like the app (src/lib/compactHeader.js): the
+   "Deliver to" strip and the category chips fold away over 0.34s on the
+   same curve, from their measured heights (hmsearch.js sets --hm-deliver-h
+   and --hm-cats-h), fading a little faster than they fold.
+   ===================================================================== */
+@media (max-width: 899.98px) {
+    body[data-subdivision] .hm-header { transition: box-shadow .34s cubic-bezier(.25, .8, .25, 1); }
+    body[data-subdivision] .hm-header .hm-bar { transition: padding .34s cubic-bezier(.25, .8, .25, 1); }
+    body[data-subdivision] .hm-header .hm-deliver,
+    body[data-subdivision] .hm-header .hm-categories {
+        overflow: hidden;
+        will-change: max-height, opacity;
+        transition: max-height .34s cubic-bezier(.25, .8, .25, 1), max-width .34s cubic-bezier(.25, .8, .25, 1),
+            opacity .26s cubic-bezier(.25, .8, .25, 1), margin .34s cubic-bezier(.25, .8, .25, 1),
+            padding .34s cubic-bezier(.25, .8, .25, 1), transform .34s cubic-bezier(.25, .8, .25, 1), visibility 0s linear 0s;
+    }
+    body[data-subdivision] .hm-header .hm-deliver { max-height: var(--hm-deliver-h, 4rem); }
+    body[data-subdivision] .hm-header .hm-categories { max-height: var(--hm-cats-h, 5rem); }
+    body[data-subdivision] .hm-header.is-compact .hm-deliver,
+    body[data-subdivision] .hm-header.is-compact .hm-categories {
+        max-height: 0;
+        opacity: 0;
+        transform: translateY(-6px);
+        transition: max-height .34s cubic-bezier(.25, .8, .25, 1), max-width .34s cubic-bezier(.25, .8, .25, 1),
+            opacity .2s cubic-bezier(.25, .8, .25, 1), margin .34s cubic-bezier(.25, .8, .25, 1),
+            padding .34s cubic-bezier(.25, .8, .25, 1), transform .34s cubic-bezier(.25, .8, .25, 1), visibility 0s linear .34s;
+    }
+}
+@media (min-width: 40.0625rem) and (max-width: 899.98px) {
+    body[data-subdivision] .hm-header.is-compact .hm-deliver { max-height: var(--hm-deliver-h, 4rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+    body[data-subdivision] .hm-header,
+    body[data-subdivision] .hm-header .hm-bar,
+    body[data-subdivision] .hm-header .hm-deliver,
+    body[data-subdivision] .hm-header .hm-categories { transition: none; }
+}

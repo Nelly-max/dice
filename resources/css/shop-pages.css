@@ -713,3 +713,14 @@ body[data-subdivision] .gp-go { flex: none; color: var(--ink-soft); font-size: .
     .se-btn { flex: 1 1 100%; justify-content: center; }
     .se-tips li { text-align: left; }
 }
+
+/* ---------- phones & tablets: a tighter listing page (breadcrumb, banner, sub-category chips, tools) ----------
+   The page wrapper spaces its blocks 2rem apart on phones (homemarket-ui.css .wrapper gap) and each block
+   added its own margins on top, which left large empty bands. One small gap between them instead. */
+@media (max-width: 899.98px) {
+    body[data-subdivision] .wrapper.sp-page { gap: .75rem; padding-top: .6rem; }
+    body[data-subdivision] .sp-page .sv-crumbs { margin: 0; }
+    body[data-subdivision] .sp-page .sp-hero { margin: 0; }
+    body[data-subdivision] .sp-page .sp-chips--scroll { margin: 0; }
+    body[data-subdivision] .sp-page .sp-layout { gap: .75rem; }
+}

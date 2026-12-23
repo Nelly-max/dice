@@ -25,6 +25,15 @@ class MetaController extends ApiController
         } catch (\Throwable $e) {
             report($e);
         }
+        // none uploaded in the hub yet: the website home page's built-in slides (home.blade.php)
+        if (! $banners) {
+            $banners = array_map(fn ($u) => ['url' => asset($u), 'link' => null], [
+                'img/Hero_Banner_1.png',
+                'img/homeMarket/Hero_Banner_2.jpg',
+                'img/homeMarket/Hero_Banner_3.jpg',
+                'img/homeMarket/Hero_Banner_1.jpg',
+            ]);
+        }
 
         return $this->ok([
             'min_version' => config('mobile.min_version'),

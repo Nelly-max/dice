@@ -291,7 +291,15 @@ function initHeader() {
 
     const measure = () => {
         if (!small.matches) { document.body.style.removeProperty('--hm-header-h'); return; }
-        if (!compact) document.body.style.setProperty('--hm-header-h', header.offsetHeight + 'px');
+        if (!compact) {
+            document.body.style.setProperty('--hm-header-h', header.offsetHeight + 'px');
+            // the real heights of the parts that fold away, so they fold at an even speed
+            // (homemarket-ui.css: "smooth compact header, like the app")
+            const deliver = header.querySelector('.hm-deliver');
+            const cats = header.querySelector('.hm-categories');
+            if (deliver) header.style.setProperty('--hm-deliver-h', deliver.scrollHeight + 'px');
+            if (cats) header.style.setProperty('--hm-cats-h', cats.scrollHeight + 'px');
+        }
     };
 
     const update = () => {

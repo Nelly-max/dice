@@ -756,3 +756,21 @@ body.sm-home.dark-mode .pr-booked { background: rgba(34, 197, 94, .14); color: #
 .sm-home-mark svg { display: block; width: 1.15em; height: 1.12em; stroke: #16a34a; }
 .sm-tabbar a.active > i.sm-home-mark svg { stroke: #fff; }          /* on the green active pill */
 body.sm-home .sm-tabbar a.active > i.sm-home-mark svg { stroke: #16a34a; } /* the home page has no pill */
+
+/* Products page, grouped (products.blade.php): category chips that show one group at a time,
+   and on phones four small tiles to a row, the logo above the name (like the app) */
+.sm-cat-chips { position: relative; }
+.sm-cat-chips .sm-cat-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.sm-cat-chips .sm-chip { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; user-select: none; }
+.sm-cat-chips .sm-chip .sm-count { min-width: 1.25rem; height: 1.25rem; font-size: .66rem; }
+.sm-cat-chips .sm-cat-input:checked + .sm-chip { background: var(--accent); box-shadow: none; color: #fff; }
+.sm-cat-chips .sm-cat-input:checked + .sm-chip .sm-count { background: rgba(255, 255, 255, .22); color: #fff; }
+.sm-cat-chips .sm-cat-input:focus-visible + .sm-chip { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sm-products .sm-division { margin-bottom: 1.6rem; }
+@media (max-width: 599.98px) {
+    .sm-products .sm-products-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; }
+    .sm-products .sm-products-grid .sm-tile { flex-direction: column; justify-content: flex-start; gap: .4rem; padding: .55rem .25rem .6rem; text-align: center; }
+    .sm-products .sm-products-grid .sm-tile-logo { width: 2.9rem; height: 2.9rem; }
+    .sm-products .sm-products-grid .sm-tile-name { font-size: .72rem; line-height: 1.2; overflow-wrap: anywhere; }
+    .sm-products .sm-products-grid .sm-tile-go { display: none; }
+}

@@ -72,8 +72,9 @@
                                 <span class="hub-pill hub-pill--{{ \Illuminate\Support\Str::slug($orderStatus) }}">{{ ucwords(str_replace('_', ' ', $orderStatus)) }}</span>
                             </td>
                             <td data-label="Delivery note" class="is-wrap">{{ $order->delivery_note ?? '—' }}</td>
-                            <td class="emptyBack is-action" title="View">
-                                <a href="{{ route('hub.orders.show', $order->uuid) }}" aria-label="View order {{ $order->order_id }}"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+                            <td class="emptyBack is-action has-btn" title="View">
+                                {{-- a chevron in the table; on phones a full "View order" button under the card --}}
+                                <a href="{{ route('hub.orders.show', $order->uuid) }}" aria-label="View order {{ $order->order_id }}"><span class="hub-view-label">View order</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
                             </td>
                         </tr>
                     @empty

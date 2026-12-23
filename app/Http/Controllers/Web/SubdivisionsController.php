@@ -10,6 +10,11 @@ class SubdivisionsController extends Controller
 {
     public function index()
     {
+        // the hub's subdivision categories when any are active (App\Support\SubdivisionCategories)
+        if ($sections = \App\Support\SubdivisionCategories::sections()) {
+            return view('home', ['majorDivisions' => $sections]);
+        }
+
         // Only get major divisions that have at least one active subdivision
         $majorDivisions = MajorDivision::whereHas('subDivisions', function($query) {
             $query->where('status', 'active'); // only active subdivisions
@@ -25,7 +30,8 @@ class SubdivisionsController extends Controller
      */
     public function products()
     {
-        $majorDivisions = MajorDivision::whereHas('subDivisions', function ($query) {
+        // grouped by the hub's subdivision categories when any are active, else by major division
+        $majorDivisions = \App\Support\SubdivisionCategories::sections() ?? MajorDivision::whereHas('subDivisions', function ($query) {
             $query->where('status', 'active');
         })->with(['subDivisions' => function ($query) {
             $query->where('status', 'active')->orderBy('name');
@@ -36,6 +42,7 @@ class SubdivisionsController extends Controller
                 $sub->division_name = $major->name;
                 return $sub;
             }))
+            ->unique('id') // a subdivision may sit in more than one category
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
 
