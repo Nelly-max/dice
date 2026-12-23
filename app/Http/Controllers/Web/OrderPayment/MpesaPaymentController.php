@@ -78,9 +78,8 @@ class MpesaPaymentController extends Controller
      */
     public function callback(Request $request)
     {
+        // the whole callback is kept on the transaction (callback_payload), not in the log
         $payload = $request->all();
-
-        Log::info('M-Pesa Callback Payload', $payload);
 
         $callback = data_get($payload, 'Body.stkCallback');
 

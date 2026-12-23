@@ -66,12 +66,13 @@ class TalkSasaService
                     'message'   => $message,
                 ]);
 
-            // 🔥 Log raw response for debugging (VERY IMPORTANT for your case)
-            Log::info('TalkSasa SMS Response', [
-                'status' => $response->status(),
-                'body'   => $response->body(),
-                'json'   => $response->json(),
-            ]);
+            // only a refused SMS is logged (a sent one needs no log line)
+            if (! $response->successful()) {
+                Log::warning('TalkSasa SMS not sent', [
+                    'status' => $response->status(),
+                    'body'   => mb_substr($response->body(), 0, 300),
+                ]);
+            }
 
             return [
                 'success' => $response->successful(),

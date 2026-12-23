@@ -105,9 +105,6 @@ class RiderController extends ApiController
         if ($request->input('status') === 'online') {
             Cache::forget(self::GPS_OFF . $rider->id);
         }
-        if ($request->input('reason') === 'location_off') {
-            Log::info('Rider went offline: location switched off', ['rider_id' => $rider->id]);
-        }
 
         // going online with the phone's position: keep it first (the website's page sends its
         // GPS before the switch), so a first-time rider's location row has coordinates

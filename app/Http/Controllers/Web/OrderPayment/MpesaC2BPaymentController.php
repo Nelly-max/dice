@@ -33,8 +33,6 @@ class MpesaC2BPaymentController extends Controller
      */
     public function validatePayment(Request $request): JsonResponse
     {
-        Log::info('M-Pesa C2B validation', $request->only(['TransID', 'TransAmount', 'BillRefNumber']));
-
         $invoice = $this->openInvoice((string) $request->input('BillRefNumber'));
 
         if (! $invoice) {
@@ -70,8 +68,6 @@ class MpesaC2BPaymentController extends Controller
         $account = (string) $request->input('BillRefNumber');
         $phone = (string) $request->input('MSISDN');
 
-        Log::info('M-Pesa C2B confirmation', ['TransID' => $receipt, 'TransAmount' => $amount, 'BillRefNumber' => $account]);
-
         if ($receipt === '' || $amount <= 0) {
             return response()->json(['ResultCode' => 0, 'ResultDesc' => 'Accepted']);
         }
@@ -89,7 +85,7 @@ class MpesaC2BPaymentController extends Controller
                 if (! $invoice) {
                     // money received with an account number we do not know: kept in the log
                     // for the finance team to refund or match by hand
-                    Log::warning('M-Pesa C2B payment with no matching invoice.', $request->all());
+                    Log::warning('M-Pesa C2B payment with no matching invoice.', $request->only(['TransID', 'TransAmount', 'BillRefNumber', 'MSISDN', 'TransTime']));
                     return 'unmatched';
                 }
 

@@ -219,6 +219,9 @@ class CrewController extends ApiController
             ] + $saved['car']);
         });
 
+        // an active rider's earnings follow the M-Pesa number they just saved (SMS when it changed)
+        \App\Support\RiderPayout::afterRiderSaved($rider->fresh() ?? $rider);
+
         return $this->ok(['message' => $wasRejected
             ? 'Your application was updated and sent to the Smart Market team again.'
             : 'Your rider account was updated.']);

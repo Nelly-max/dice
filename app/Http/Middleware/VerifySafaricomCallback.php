@@ -44,9 +44,11 @@ class VerifySafaricomCallback
         if (!$ipOk) {
             $enforce = (bool) config('mpesa_security.enforce_ip') && config('mpesa_security.environment') !== 'sandbox';
 
-            Log::warning('M-Pesa callback from outside the Safaricom ranges.', $this->context($request) + ['enforced' => $enforce]);
-
             if ($enforce) {
+                // logged only when the callback is refused (behind Cloudflare / a proxy every
+                // callback can come from outside the ranges, and that is not worth a log line each time)
+                Log::warning('M-Pesa callback refused: from outside the Safaricom ranges.', $this->context($request));
+
                 return $this->deny();
             }
         }

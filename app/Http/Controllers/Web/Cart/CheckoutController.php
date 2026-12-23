@@ -258,11 +258,6 @@ class CheckoutController extends Controller
 
         try {
 
-            Log::info('Looking up business', [
-                'connection' => $connection,
-                'account' => $account,
-            ]);
-
             return DB::connection($connection)
                 ->table('business')
                 ->select(

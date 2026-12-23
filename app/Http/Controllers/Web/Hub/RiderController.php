@@ -241,6 +241,9 @@ public function updateRider(Request $request)
 
     ]);
 
+    // an active rider's earnings follow the M-Pesa number they just saved (SMS when it changed)
+    \App\Support\RiderPayout::afterRiderSaved($rider->fresh() ?? $rider);
+
 
     /*
     |--------------------------------------------------------------------------
