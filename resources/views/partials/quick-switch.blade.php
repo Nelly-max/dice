@@ -66,7 +66,7 @@
 
         <div class="qs-links" aria-label="Shortcuts">
             <a href="{{ route('home') }}" class="qs-link">
-                <i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span>
+                @include('partials.icons.home-mark')<span>Home</span>
             </a>
             <a href="{{ route('cart.index') }}" class="qs-link">
                 <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i><span>Cart</span>

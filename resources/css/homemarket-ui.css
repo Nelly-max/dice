@@ -1444,12 +1444,12 @@ body:is([data-subdivision="home-market"], [data-subdivision="liquor-hub"], [data
 }
 
 body:is([data-subdivision="home-market"], [data-subdivision="liquor-hub"], [data-subdivision="cooking-gas"], [data-subdivision="gas"], [data-subdivision="home-city"], [data-subdivision="soon"], [data-subdivision="airbnb"], [data-subdivision="water"], [data-subdivision="glam-room"], [data-subdivision="farm-market"]) .carousel-container i {
-    background: #ffe6cf;
+    background: rgba(255, 230, 207, .6); /* see-through, so the leaflet shows under the arrow */;
     color: var(--accent);
     box-shadow: 0 2px 8px rgba(34, 20, 13, .12);
 }
-body:is([data-subdivision="home-market"], [data-subdivision="liquor-hub"], [data-subdivision="cooking-gas"], [data-subdivision="gas"], [data-subdivision="home-city"], [data-subdivision="soon"], [data-subdivision="airbnb"], [data-subdivision="water"], [data-subdivision="glam-room"], [data-subdivision="farm-market"]) .carousel-container i:hover { background: #ffd9b8; }
-body:is([data-subdivision="home-market"], [data-subdivision="liquor-hub"], [data-subdivision="cooking-gas"], [data-subdivision="gas"], [data-subdivision="home-city"], [data-subdivision="soon"], [data-subdivision="airbnb"], [data-subdivision="water"], [data-subdivision="glam-room"], [data-subdivision="farm-market"]).dark-mode .carousel-container i { background: #3b2416; color: #ff8a4c; }
+body:is([data-subdivision="home-market"], [data-subdivision="liquor-hub"], [data-subdivision="cooking-gas"], [data-subdivision="gas"], [data-subdivision="home-city"], [data-subdivision="soon"], [data-subdivision="airbnb"], [data-subdivision="water"], [data-subdivision="glam-room"], [data-subdivision="farm-market"]) .carousel-container i:hover { background: rgba(255, 217, 184, .85); }
+body:is([data-subdivision="home-market"], [data-subdivision="liquor-hub"], [data-subdivision="cooking-gas"], [data-subdivision="gas"], [data-subdivision="home-city"], [data-subdivision="soon"], [data-subdivision="airbnb"], [data-subdivision="water"], [data-subdivision="glam-room"], [data-subdivision="farm-market"]).dark-mode .carousel-container i { background: rgba(59, 36, 22, .6); color: #ff8a4c; }
 
 /* v32: quieter location banner */
 body:is([data-subdivision="home-market"], [data-subdivision="liquor-hub"], [data-subdivision="cooking-gas"], [data-subdivision="gas"], [data-subdivision="home-city"], [data-subdivision="soon"], [data-subdivision="airbnb"], [data-subdivision="water"], [data-subdivision="glam-room"], [data-subdivision="farm-market"]) .context-banner { padding: .55em 1em; gap: .5em .8em; font-size: .8rem; }

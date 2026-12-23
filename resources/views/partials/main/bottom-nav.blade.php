@@ -5,7 +5,7 @@
 
 <nav class="sm-tabbar" aria-label="Quick links">
     <a href="{{ route('home') }}" @class(['active' => request()->routeIs('home')]) @if (request()->routeIs('home')) aria-current="page" @endif>
-        <i class="fa-solid fa-house" aria-hidden="true"></i>
+        @include('partials.icons.home-mark')
         <span>Home</span>
     </a>
     <a href="{{ route('products') }}" @class(['active' => request()->routeIs('products')])>

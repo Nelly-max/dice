@@ -750,3 +750,9 @@ body.sm-home.dark-mode .pr-booked { background: rgba(34, 197, 94, .14); color: #
     .pr-hero { flex-direction: column; text-align: center; }
     .pr-facts, .pr-socials, .pr-hero-cta { justify-content: center; }
 }
+
+/* the Smart Market mark as the Home icon (partials/icons/home-mark), always green */
+.sm-home-mark { display: inline-grid; place-items: center; font-style: normal; }
+.sm-home-mark svg { display: block; width: 1.15em; height: 1.12em; stroke: #16a34a; }
+.sm-tabbar a.active > i.sm-home-mark svg { stroke: #fff; }          /* on the green active pill */
+body.sm-home .sm-tabbar a.active > i.sm-home-mark svg { stroke: #16a34a; } /* the home page has no pill */
