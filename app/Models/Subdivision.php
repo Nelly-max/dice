@@ -6,7 +6,7 @@ use App\Models\Customer\SubdivisionShipment;
 
 use Illuminate\Database\Eloquent\Model;
 
-class SubDivision extends Model
+class Subdivision extends Model
 {
     // 🔑 IMPORTANT: correct DB connection
     protected $connection = 'hub';
