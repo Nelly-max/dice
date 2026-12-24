@@ -13,9 +13,10 @@ use Illuminate\Support\Facades\Schema;
  * the groups the customer website and app show the subdivisions in ("Shopping", "Utilities"…).
  *
  * sections() gives them shaped like the major divisions (->id, ->name, ->subDivisions), so the
- * pages that listed major divisions work unchanged: the active categories first, in their order,
- * then every active subdivision that is in no category, under its major division as before (in
- * the category of the same name when there is one). It gives null while no category is active
+ * pages that listed major divisions work unchanged: the active categories first, at the very
+ * top, in the order set in the hub (the first category shows first), then every active
+ * subdivision that is in no category yet, under its old major division (in the category of the
+ * same name when there is one). It gives null while no category is active
  * (or the tables are not there yet); the callers then use the major divisions as before.
  */
 class SubdivisionCategories
@@ -67,8 +68,9 @@ class SubdivisionCategories
             })
             ->values();
 
-        // subdivisions in no category: shown in their old major division, after the categories
+        // subdivisions in no category yet: shown in their old major division, after the categories
         $placed = $subs->keys();
+        $old = collect();
         $rest = \App\Models\MajorDivision::with(['subDivisions' => fn ($q) => $q->where('status', 'active')])->get();
         foreach ($rest as $major) {
             $left = $major->subDivisions->reject(fn ($sub) => $placed->contains($sub->id))->values();
@@ -80,11 +82,12 @@ class SubdivisionCategories
             if ($same) {
                 $same->subDivisions = $same->subDivisions->concat($left)->values();
             } else {
-                $sections->push((object) ['id' => 'd' . $major->id, 'name' => $major->name, 'subDivisions' => $left]);
+                $old->push((object) ['id' => 'd' . $major->id, 'name' => $major->name, 'subDivisions' => $left]);
             }
         }
 
-        $sections = $sections->filter(fn ($s) => $s->subDivisions->isNotEmpty())->values();
+        // the new categories first (in the hub's order), then the old divisions
+        $sections = $sections->concat($old)->filter(fn ($s) => $s->subDivisions->isNotEmpty())->values();
 
         return $sections->isEmpty() ? null : $sections;
     }
