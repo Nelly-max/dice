@@ -58,7 +58,7 @@ class SubdivisionCategories
 
         // the subdivisions themselves (active only), read fresh so a status change shows at once
         $ids = collect($rows)->flatMap(fn ($r) => $r['subs'])->unique()->values();
-        $subs = SubDivision::whereIn('id', $ids)->where('status', 'active')->get()->keyBy('id');
+        $subs = Subdivision::whereIn('id', $ids)->where('status', 'active')->get()->keyBy('id');
 
         $sections = collect($rows)
             ->map(function ($r) use ($subs) {
