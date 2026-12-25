@@ -13,7 +13,7 @@ use App\Models\Hub\Rider;
 class RiderDeliveries
 {
     /** a delivery that is still the rider's to do, in the order it moves */
-    public const ACTIVE = ['rider_assigned', 'rider_arrived_shop', 'dispatched', 'picked_up', 'on_transit', 'delivering', 'in_progress'];
+    public const ACTIVE = ['rider_assigned', 'rider_arrived_shop', 'waiting_pickup', 'picked_up', 'on_transit', 'delivering', 'in_progress'];
 
     /** on the way to the customer (the map routes to the drop-off) */
     public const TO_CUSTOMER = ['picked_up', 'on_transit', 'delivering'];

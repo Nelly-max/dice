@@ -9,7 +9,7 @@
 | - one main button per stage:
 |     rider_assigned      I'm at the shop        → /arrived-shop (within ~100 m)
 |     rider_arrived_shop  waiting for hand-over  (checks /state every 5 s)
-|     dispatched          Got it, start delivery → /pickup then /start
+|     waiting_pickup      Got it, start delivery → /pickup then /start
 |     picked_up           Start the trip         → /start
 |     on_transit          Delivered              → /deliver (within ~300 m, after a confirm)
 | - minimise goes back to the Hub (the floating map button there reopens this page)
@@ -73,7 +73,7 @@ const DARK = [
 const STAGES = {
     rider_assigned:     { to: 'pickup',  chip: 'To the shop',            icon: 'fa-store',     step: 'to_shop' },
     rider_arrived_shop: { to: 'pickup',  chip: 'At the shop',            icon: 'fa-box',       step: 'at_shop' },
-    dispatched:         { to: 'pickup',  chip: 'Order ready to collect', icon: 'fa-box',       step: 'at_shop' },
+    waiting_pickup:     { to: 'pickup',  chip: 'Order ready to collect', icon: 'fa-box',       step: 'at_shop' },
     picked_up:          { to: 'dropoff', chip: 'To the customer',        icon: 'fa-motorcycle', step: 'to_customer' },
     on_transit:         { to: 'dropoff', chip: 'To the customer',        icon: 'fa-motorcycle', step: 'to_customer' },
     delivering:         { to: 'dropoff', chip: 'To the customer',        icon: 'fa-motorcycle', step: 'to_customer' },
@@ -582,7 +582,7 @@ function updateMain() {
         icon = 'fa-hourglass-half';
         label = 'Waiting for the shop';
         text = 'The shop hands the order over in their app. This updates by itself.';
-    } else if (st === 'dispatched') {
+    } else if (st === 'waiting_pickup') {
         icon = 'fa-box';
         label = 'Got the order, start delivery';
         ready = true;
@@ -621,7 +621,7 @@ async function onMain() {
             const r = await api(u.urlArrived, 'POST');
             setStatus(r.status || 'rider_arrived_shop');
             say('You\'re at the shop. They\'ll hand the order over.', 'success');
-        } else if (st === 'dispatched') {
+        } else if (st === 'waiting_pickup') {
             const r = await api(u.urlPickup, 'POST');
             setStatus(r.status || 'picked_up');
             const r2 = await api(u.urlStart, 'POST');
@@ -687,7 +687,7 @@ function poll() {
             try {
                 const r = await api(root.dataset.urlState);
                 if (r.status && r.status !== S.status) {
-                    if (S.status === 'rider_arrived_shop' && r.status === 'dispatched') say('The shop has handed the order over.', 'success');
+                    if (S.status === 'rider_arrived_shop' && r.status === 'waiting_pickup') say('The shop has handed the order over.', 'success');
                     setStatus(r.status);
                 }
             } catch (e) { /* offline for a moment: try again */ }

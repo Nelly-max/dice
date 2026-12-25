@@ -429,7 +429,7 @@ class RiderController extends ApiController
     {
         return match (true) {
             in_array($d->status, RiderDeliveries::TO_CUSTOMER, true) => 'To ' . ($d->customer_name ?: 'the customer'),
-            $d->status === 'dispatched' => 'Collect: ' . ($d->pickup_name ?: 'order ready'),
+            $d->status === 'waiting_pickup' => 'Collect: ' . ($d->pickup_name ?: 'order ready'),
             $d->status === 'rider_arrived_shop' => 'At ' . ($d->pickup_name ?: 'the shop'),
             default => 'Pickup: ' . ($d->pickup_name ?: 'shop'),
         };

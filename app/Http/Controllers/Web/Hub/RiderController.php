@@ -1966,12 +1966,12 @@ public function updateRider(Request $request)
 
         /*
         |--------------------------------------------------------------------------
-        | Delivery must be dispatched
+        | The shop must have handed the order over (waiting_pickup)
         |--------------------------------------------------------------------------
         */
         if (
             strtolower($delivery->status) !==
-            'dispatched'
+            'waiting_pickup'
         ) {
 
             return response()->json([
@@ -1999,7 +1999,7 @@ public function updateRider(Request $request)
         | Update delivery
         |--------------------------------------------------------------------------
         |
-        | dispatched
+        | waiting_pickup
         |      ↓
         | picked_up
         |

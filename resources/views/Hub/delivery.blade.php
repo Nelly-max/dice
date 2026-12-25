@@ -8,10 +8,11 @@
         'on_transit', 'on transit' => 'On transit',
         'rider_assigned', 'assigned' => 'Assigned',
         'rider_arrived_shop', 'arrived_shop' => 'At the shop',
+        'waiting_pickup' => 'Ready to collect',
         'picked_up' => 'Picked up',
         default => ucwords(str_replace('_', ' ', $status)),
     };
-    $active = in_array($status, ['rider_assigned', 'rider_arrived_shop', 'picked_up', 'on_transit', 'delivering', 'in_progress'], true);
+    $active = in_array($status, ['rider_assigned', 'rider_arrived_shop', 'waiting_pickup', 'picked_up', 'on_transit', 'delivering', 'in_progress'], true);
     $fmt = fn ($t) => $t ? \Illuminate\Support\Carbon::parse($t)->format('d M Y, g:i A') : null;
 
     $steps = [

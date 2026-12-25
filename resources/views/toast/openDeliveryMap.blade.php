@@ -8,7 +8,7 @@
     $toCustomer = $activeDelivery && in_array($activeDelivery->status, \App\Support\RiderDeliveries::TO_CUSTOMER, true);
     $fabLabel = !$activeDelivery ? null : match (true) {
         $toCustomer => 'To ' . ($activeDelivery->customer_name ?: 'the customer'),
-        $activeDelivery->status === 'dispatched' => 'Collect: ' . ($activeDelivery->pickup_name ?: 'order ready'),
+        $activeDelivery->status === 'waiting_pickup' => 'Collect: ' . ($activeDelivery->pickup_name ?: 'order ready'),
         $activeDelivery->status === 'rider_arrived_shop' => 'At ' . ($activeDelivery->pickup_name ?: 'the shop'),
         default => 'Pickup: ' . ($activeDelivery->pickup_name ?: 'shop'),
     };
