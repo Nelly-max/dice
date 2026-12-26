@@ -1244,3 +1244,10 @@ body.sm-home.dark-mode .as-segment button.active { background: #2c3631; }
     .as-btn { height: 2.4rem; font-size: .82rem; }
     .as-social { height: 2.25rem; font-size: .78rem; }
 }
+
+/* Home slider: the app's shape (lib/layout.js heroRatio): 2.6 : 1 on phones, wider on tablets,
+   4 : 1 on computers, never taller than 18rem. */
+body.sm-home .ah-hero { height: auto; aspect-ratio: 2.6 / 1; max-height: 18rem; }
+body.sm-home .ah-hero .list, body.sm-home .ah-hero .item { height: 100%; }
+@media (min-width: 600px) { body.sm-home .ah-hero { aspect-ratio: 3.2 / 1; } }
+@media (min-width: 1200px) { body.sm-home .ah-hero { aspect-ratio: 4 / 1; } }
