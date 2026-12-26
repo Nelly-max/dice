@@ -121,6 +121,7 @@ class WaterController extends ApiController
             'option' => (string) $o->option,
             'name' => (string) $o->name,
             'variant' => (string) $o->size,
+            'pack_size' => $o->pack ?? null,      // bottles per pack, null = single
             'brand' => $o->brand,
             'image' => $o->image,
             'price' => MobileShape::money($o->price),

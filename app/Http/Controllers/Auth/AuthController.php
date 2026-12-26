@@ -361,27 +361,12 @@ public function register(Request $request)
         |--------------------------------------------------------------------------
         */
 
-        $guestItems = Cart::where('session_id', $sessionId)
-            ->whereNull('user_id')
-            ->get();
+        // one shop per subdivision: the items just added as a guest win (App\Support\CartMerge)
+        $cartNotices = \App\Support\CartMerge::adoptGuest($sessionId, (int) $customer->id);
 
-        foreach ($guestItems as $guestItem) {
-            $existing = Cart::where('user_id', $customer->id)
-                ->where('stockable_id', $guestItem->stockable_id)
-                ->where('stockable_type', $guestItem->stockable_type)
-                ->where('business_account', $guestItem->business_account)
-                ->first();
-
-            if ($existing) {
-                $existing->increment('quantity', $guestItem->quantity);
-                $guestItem->delete();
-            } else {
-                $guestItem->update([
-                    'user_id'    => $customer->id,
-                    'session_id' => null,
-                ]);
-            }
-        }
+        // the delivery location follows the account: this browser's pin is kept for the cart,
+        // or the account's saved one comes back (App\Services\DeliveryLocationService)
+        app(\App\Services\DeliveryLocationService::class)->signedIn($request);
 
         /*
         |--------------------------------------------------------------------------
@@ -392,9 +377,11 @@ public function register(Request $request)
         // back to the page they came from (see rememberReturnUrl), otherwise home
         $request->session()->forget('url.intended_from_login');
 
-        return redirect()
+        $redirect = redirect()
             ->intended(route('home'))
             ->with('success', 'Welcome back, ' . $customer->name . '!');
+
+        return $cartNotices ? $redirect->with('info', implode(' ', $cartNotices)) : $redirect;
     }
 
 
@@ -856,4 +843,4 @@ public function register(Request $request)
             );
     }
 
-}
+}

@@ -19,6 +19,7 @@ use Illuminate\Http\Request;
  *   POST   /cart/items         {type, id, quantity, replace}
  *   PATCH  /cart/items/{id}    {action: increase|decrease}
  *   DELETE /cart/items/{id}
+ *   POST   /cart/shop/clear    {business_account}  every item from that shop
  *   GET    /cart/count
  */
 class CartController extends ApiController
@@ -90,6 +91,12 @@ class CartController extends ApiController
     public function remove(int $id)
     {
         return $this->relay(app(WebCart::class)->remove($id));
+    }
+
+    /** checkout's "Shop near me instead": empty one shop's items (website CartController::clearShop) */
+    public function clearShop(Request $request)
+    {
+        return $this->relay(app()->call([app(WebCart::class), 'clearShop']));
     }
 
     public function count()

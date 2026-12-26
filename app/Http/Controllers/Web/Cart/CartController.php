@@ -19,6 +19,9 @@ use App\Services\DeliveryLocationService;
 use App\Services\ShipmentService;
 use App\Services\Cart\CartStock;
 use App\Services\HomeMarket\ShopDiscovery;
+use App\Support\CartRange;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 class CartController extends Controller
 {
 
@@ -357,6 +360,34 @@ protected ShipmentService $shipmentService;
         ]);
     }
 
+    /**
+     * Empty everything from one shop (checkout's "Shop near me instead" when the delivery
+     * location has moved too far from that shop). Other shops' items stay.
+     * Route: POST /cart/shop/clear {business_account}
+     */
+    public function clearShop(Request $request)
+    {
+        $data = $request->validate([
+            'business_account' => ['required', 'string', 'max:64'],
+        ]);
+
+        $ids = Cart::forCurrent()->where('business_account', $data['business_account'])->pluck('id');
+
+        DB::transaction(function () use ($ids) {
+            ItemReservation::whereIn('cart_id', $ids)->delete();
+            Cart::whereIn('id', $ids)->delete();
+        });
+
+        // a cheaper quote must not linger for the removed items
+        $request->session()->forget(['checkout.delivery', 'checkout.shipment', 'checkout.shipments']);
+
+        return response()->json([
+            'success' => true,
+            'removed' => $ids->count(),
+            'cart_count' => Cart::forCurrent()->sum('quantity'),
+        ]);
+    }
+
     public function update(Request $request)
     {
         $request->validate([
@@ -495,11 +526,34 @@ protected ShipmentService $shipmentService;
         }
     }
 
-    public function addToCart(
-    Request $request,
-    DeliveryLocationService $locationService,
-    ShopDiscovery $shops
-) {
+    /**
+     * Add an item. One buyer's adds run one at a time (a short lock on the cart owner), so two
+     * quick taps on items from two different shops can never both pass the one-shop check.
+     */
+    public function addToCart(Request $request, DeliveryLocationService $locationService)
+    {
+        $owner = auth('customer')->id() ? 'u' . auth('customer')->id() : 's' . $request->session()->getId();
+        $lock = Cache::lock('cart-add:' . sha1($owner), 15);
+
+        try {
+            $lock->block(8);
+        } catch (LockTimeoutException) {
+            return response()->json([
+                'success' => false,
+                'code' => 'busy',
+                'message' => 'Still adding your last item. Please try again.',
+            ], 429);
+        }
+
+        try {
+            return $this->addToCartNow($request, $locationService);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function addToCartNow(Request $request, DeliveryLocationService $locationService)
+    {
     DB::beginTransaction();
 
     try {
@@ -630,22 +684,9 @@ protected ShipmentService $shipmentService;
         |--------------------------------------------------------------------------
         */
 
-        // Home Market and Liquor Hub shops each live in their own database
-        $rangeCheck = match ($typeKey) {
-            'retail_inventory' => $shops,
-            'liquor_inventory' => app(\App\Services\LiquorHub\ShopDiscovery::class),
-            'glam_inventory'   => app(\App\Services\GlamRoom\ShopDiscovery::class),
-            'farm_inventory'   => app(\App\Services\FarmMarket\ShopDiscovery::class),
-            'water_refill', 'water_bottled', 'water_truck' => app(\App\Services\Water\WaterCatalog::class),
-            default            => null,
-        };
-        $maxRadius = match ($typeKey) {
-            'liquor_inventory' => config('liquorhub.max_radius_m', config('homemarket.max_radius_m')),
-            'glam_inventory'   => config('glamroom.max_radius_m', config('homemarket.max_radius_m')),
-            'farm_inventory'   => config('farmmarket.max_radius_m', config('homemarket.max_radius_m')),
-            'water_refill', 'water_bottled', 'water_truck' => config('water.max_radius_m', config('homemarket.max_radius_m')),
-            default            => config('homemarket.max_radius_m'),
-        };
+        // each subdivision's shops live in their own database (App\Support\CartRange)
+        $rangeCheck = CartRange::checker($typeKey);
+        $maxRadius = CartRange::radius($typeKey);
 
         if (
             $rangeCheck &&
@@ -968,16 +1009,7 @@ protected ShipmentService $shipmentService;
     /** Subdivision name for a stockable type (config/stockables.php keys). */
     private function subdivisionLabel(string $typeKey): string
     {
-        return [
-            'retail_inventory' => 'Home Market',
-            'liquor_inventory' => 'Liquor Hub',
-            'glam_inventory' => 'Glam Room',
-            'farm_inventory' => 'Farm Market',
-            'cooking_gas_stock' => 'Cooking Gas',
-            'water_refill' => 'Water',
-            'water_bottled' => 'Water',
-            'water_truck' => 'Water',
-        ][$typeKey] ?? 'these';
+        return CartRange::label($typeKey);
     }
 
     /** Stockable types that make up the same subdivision as $typeKey (one shop per subdivision). */

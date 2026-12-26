@@ -17,7 +17,7 @@
 return [
 
     // delivery radius from the buyer's saved location
-    'max_radius_m' => env('WATER_MAX_RADIUS_M', 3000),
+    'max_radius_m' => env('WATER_MAX_RADIUS_M', 5000),
 
     'delivery_eta' => '30 – 90 mins',
 

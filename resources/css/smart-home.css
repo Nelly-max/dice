@@ -774,3 +774,195 @@ body.sm-home .sm-tabbar a.active > i.sm-home-mark svg { stroke: #16a34a; } /* th
     .sm-products .sm-products-grid .sm-tile-name { font-size: .72rem; line-height: 1.2; overflow-wrap: anywhere; }
     .sm-products .sm-products-grid .sm-tile-go { display: none; }
 }
+
+/*
+|--------------------------------------------------------------------------
+| App home (home.blade.php, 26 Dec 2026): laid out like the app's home
+|--------------------------------------------------------------------------
+| Top card (greeting, "Where do we deliver today?", Deliver to), the banner
+| slider, the three promises, then the sections as panels of tiles. Flat:
+| white cards on the page colour, a hairline where needed, no shadows.
+*/
+
+body.sm-home {
+    --ah-card: #ffffff;
+    --ah-line: #dce5df;
+    --ah-ink: #17201b;
+    --ah-soft: #5b6b62;
+    --ah-brand: #16a34a;
+    --ah-brand-text: #15803d;
+    --ah-brand-tint: #e8f7ee;
+}
+body.sm-home.dark-mode {
+    --ah-card: #161c19;
+    --ah-line: #2b3430;
+    --ah-ink: #e7efe9;
+    --ah-soft: #a3b1a8;
+    --ah-brand: #22c55e;
+    --ah-brand-text: #4ade80;
+    --ah-brand-tint: #14281c;
+}
+
+.ah { width: 100%; max-width: var(--page-width); margin: 0 auto; box-sizing: border-box; }
+
+/* top card */
+.ah-top {
+    display: grid;
+    gap: .9rem;
+    margin: 1.25rem var(--gutter) 0;
+    padding: 1.25rem 1.35rem;
+    border-radius: 1.5rem;
+    background: var(--ah-card);
+}
+.ah-greeting { margin: 0; color: var(--ah-soft); font-size: .9rem; font-weight: 700; }
+.ah-h1 {
+    margin: -.6rem 0 0;
+    color: color-mix(in srgb, var(--ah-ink) 45%, var(--ah-soft));
+    font-size: clamp(1.55rem, 1.2rem + 1.2vw, 2rem);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -.02em;
+}
+.ah-deliver {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    width: 100%;
+    margin: 0;
+    padding: .6rem .75rem;
+    border: 0;
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--ah-brand) 7%, var(--ah-card));   /* light green, as asked */
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+}
+.ah-pin {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.15rem;
+    height: 2.15rem;
+    border-radius: 50%;
+    background: var(--ah-card);
+    color: var(--ah-brand-text);
+    font-size: .95rem;
+}
+.ah-deliver-text { display: grid; flex: 1 1 auto; min-width: 0; }
+.ah-deliver-text small { color: var(--ah-soft); font-size: .72rem; font-weight: 700; }
+.ah-deliver-text strong {
+    overflow: hidden;
+    color: var(--ah-ink);
+    font-size: .92rem;
+    font-weight: 900;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.ah-change { flex: none; color: var(--ah-brand-text); font-size: .82rem; font-weight: 900; }
+
+/* page */
+.ah-page { display: grid; gap: 1.1rem; padding: 1.1rem var(--gutter) 2.5rem; }
+body.sm-home .ah-hero { margin: 0; border: 0; border-radius: 1.25rem; }
+
+/* the three promises */
+.ah-promises {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: .8rem .25rem;
+    border-radius: 1.15rem;
+    background: var(--ah-card);
+}
+.ah-promise {
+    display: grid;
+    justify-items: center;
+    gap: .15rem;
+    padding: 0 .35rem;
+    text-align: center;
+}
+.ah-promise + .ah-promise { border-left: 1px solid var(--ah-line); }
+.ah-promise i { color: var(--ah-brand); font-size: 1.15rem; margin-bottom: .15rem; }
+.ah-promise strong { color: var(--ah-ink); font-size: .8rem; font-weight: 900; }
+.ah-promise small { color: var(--ah-soft); font-size: .7rem; font-weight: 700; }
+
+/* the sections */
+.ah-sections { display: grid; gap: 1rem; }
+.ah-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.ah-panel {
+    display: grid;
+    align-content: start;
+    gap: .75rem;
+    padding: .9rem .75rem .75rem;
+    border-radius: 1.25rem;
+    background: var(--ah-card);
+}
+.ah-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem; padding: 0 .15rem; }
+.ah-panel-head h2 { margin: 0; color: var(--ah-ink); font-size: 1rem; font-weight: 900; }
+.ah-panel-head small { color: var(--ah-soft); font-size: .75rem; font-weight: 700; }
+
+.ah-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: .6rem .4rem; }
+.ah-tile { display: grid; justify-items: center; gap: .4rem; color: var(--ah-ink); text-align: center; }
+.ah-tile:active { transform: scale(.97); opacity: .85; }
+.ah-tile-name { font-size: .72rem; font-weight: 800; line-height: 1.2; }
+
+.ah-mark {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    overflow: hidden;
+    border-radius: 31%;
+    background: var(--tint, var(--ah-brand-tint));
+}
+body.sm-home.dark-mode .ah-mark { background: color-mix(in srgb, var(--tint) 18%, var(--ah-card)); }
+.ah-mark img { width: 68%; height: 68%; object-fit: contain; }
+.ah-mark b { color: var(--mark, var(--ah-brand)); font-size: 1.2rem; font-weight: 900; }
+.ah-mark-lg { width: 3rem; height: 3rem; }
+
+/* a lone one-section division: one wide row */
+.ah-wide { display: flex; align-items: center; gap: .75rem; padding: .75rem .9rem; color: var(--ah-ink); }
+.ah-wide-text { display: grid; flex: 1 1 auto; min-width: 0; }
+.ah-wide-text small { color: var(--ah-soft); font-size: .68rem; font-weight: 900; letter-spacing: .08em; }
+.ah-wide-text strong { font-size: .95rem; font-weight: 900; }
+.ah-go { color: var(--ah-soft); font-size: .85rem; }
+
+.ah-empty { margin: 0; color: var(--ah-soft); text-align: center; }
+
+/* computers: panels side by side */
+@media (min-width: 900px) {
+    .ah-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ah-pair { grid-column: span 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ah-promise strong { font-size: .9rem; }
+    .ah-promise small { font-size: .78rem; }
+}
+
+/* phones: the header and the top card read as one white card, like the app */
+@media (max-width: 899.98px) {
+    body.sm-home:has(.ah) .sm-header { background: var(--ah-card); box-shadow: none; border-bottom: 0; }
+    .ah-top { margin: 0; padding: .35rem 1.15rem 1.15rem; border-radius: 0 0 1.6rem 1.6rem; }
+    .ah-page { padding-top: 1rem; gap: 1rem; }
+    .ah-panel { border-radius: 1.25rem; }
+    .ah-pair .ah-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    /* header buttons as in the app: Settings · account · cart, small round outlined buttons */
+    body.sm-home .sm-actions { gap: .5rem; }
+    body.sm-home .sm-actions > .sm-icon-btn[aria-label="Settings"] { display: grid; }
+    body.sm-home .sm-actions > :is(.sm-icon-btn, .sm-login, .sm-account, .sm-cart-icon) {
+        display: grid;
+        place-items: center;
+        width: 2.2rem;
+        height: 2.2rem;
+        padding: 0;
+        border-radius: 50%;
+        border: 1px solid var(--ah-line);
+        background: var(--ah-card);
+        color: var(--ah-ink);
+        font-size: .9rem;
+    }
+    body.sm-home .sm-actions > .sm-account .sm-avatar { width: auto; height: auto; background: none; color: var(--ah-ink); font-size: .85rem; font-weight: 900; }
+    body.sm-home .sm-actions > .sm-account .sm-account-name { display: none; }
+    body.sm-home .sm-actions > .sm-cart-icon { position: relative; }
+    /* softer icons, like the app's outlined ones */
+    body.sm-home .sm-actions > :is(.sm-icon-btn, .sm-login, .sm-account, .sm-cart-icon),
+    body.sm-home .sm-actions > :is(.sm-icon-btn, .sm-login, .sm-account, .sm-cart-icon) :is(i, .sm-avatar) { color: color-mix(in srgb, var(--ah-soft) 85%, var(--ah-card)); }
+}

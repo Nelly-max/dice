@@ -32,20 +32,29 @@ class WaterContainer extends Model
         };
     }
 
-    /** "10 L", "500 ml", "10,000 L" — or the raw capacity text. */
+    /** Bottles in one pack (e.g. 24), or null for a single container. */
+    public function packSize(): ?int
+    {
+        $n = (int) ($this->pack_size ?? 0);
+
+        return $n > 1 ? $n : null;
+    }
+
+    /** "10 L", "500 ml", "10,000 L" — or the raw capacity text; a pack adds " · 24-pack". */
     public function sizeLabel(): string
     {
+        $pack = $this->packSize() ? ' · ' . $this->packSize() . '-pack' : '';
         $l = $this->litres();
 
         if ($l === null) {
-            return trim((string) $this->capacity);
+            return trim((string) $this->capacity) . $pack;
         }
 
         if ($l < 1) {
-            return round($l * 1000) . ' ml';
+            return round($l * 1000) . ' ml' . $pack;
         }
 
-        return number_format($l, fmod($l, 1) ? 1 : 0) . ' L';
+        return number_format($l, fmod($l, 1) ? 1 : 0) . ' L' . $pack;
     }
 
     /**
@@ -53,6 +62,10 @@ class WaterContainer extends Model
      */
     public function isTruck(): bool
     {
+        if ($this->packSize()) {
+            return false;   // a pack of bottles is never a truck
+        }
+
         if (preg_match('/truck|tanker|bowser|bulk|lorry/i', (string) $this->name)) {
             return true;
         }

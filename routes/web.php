@@ -177,6 +177,10 @@ use App\Models\Customer\Cart;
         Route::get('/clear', [CartController::class, 'clear'])
             ->name('cart.clear');
 
+        // checkout: the delivery location is too far from a shop -> empty that shop's items
+        Route::post('/shop/clear', [CartController::class, 'clearShop'])
+            ->name('cart.shop.clear');
+
         Route::get('/count', function () {
             return [
                 'count' => Cart::forCurrent()->sum('quantity')
@@ -790,6 +794,25 @@ use App\Models\Customer\Cart;
 
     Route::get('/locations/places/{id}', [LocationController::class, 'getPlaces']);
 
+
+    /*
+    |--------------------------------------------------------------------------
+    | NEW MARKETS: public pages, no login (config/newmarkets.php)
+    |--------------------------------------------------------------------------
+    | Foods, Furniture, Builders Point, Electricals, Kitchenware, Electronics,
+    | Phones, Computers (shops) and Car Hire, Heavy Machines (fleets).
+    | /{link} · /{link}/c/{category} · /{link}/shop/{account} · /{link}/p/{token} · /{link}/u/{token}
+    */
+    Route::prefix('{link}')
+        ->where(['link' => implode('|', array_map('preg_quote', array_keys(config('newmarkets.markets', [])))) ?: '__none__'])
+        ->controller(\App\Http\Controllers\Web\Markets\MarketFrontController::class)
+        ->group(function () {
+            Route::get('/', 'home')->name('markets.home');
+            Route::get('/c/{slug}', 'category')->where('slug', '[a-z0-9-]+')->name('markets.category');
+            Route::get('/shop/{account}', 'shop')->where('account', '[A-Za-z0-9_-]+')->name('markets.shop');
+            Route::get('/p/{token}', 'product')->where('token', '[a-z0-9]{6,24}')->name('markets.product');
+            Route::get('/u/{token}', 'unit')->where('token', '[a-z0-9]{6,24}')->name('markets.unit');
+        });
 
     /*
     |--------------------------------------------------------------------------

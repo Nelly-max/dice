@@ -1,0 +1,139 @@
+/*
+|--------------------------------------------------------------------------
+| App look (loaded by resources/views/partials/app-tabs.blade.php, so on every customer page)
+|--------------------------------------------------------------------------
+| 1. The phone tab bar: the same five tabs as the Smart Market app.
+| 2. Fewer shadows: cards and bars are flat like the app (a hairline or a soft
+|    background tells them apart). Only things that float over the page keep a
+|    shadow: sheets, dialogs, menus, drop-downs, toasts and floating buttons.
+| This file loads after each layout's own CSS, so its rules win.
+*/
+
+/* ---------- 1. phone tab bar ---------- */
+
+.app-tabs {
+    --at-bg: #ffffff;
+    --at-line: #dce5df;
+    --at-ink: #8b998f;        /* inactive, the app's "faint" */
+    --at-on: #16a34a;         /* active, the app's brand green */
+    --at-badge: #e11d48;      /* cart count, the app's "offer" red */
+    --at-h: 3.5rem;           /* bar height without the phone's home strip */
+    display: none;
+}
+
+body.dark-mode .app-tabs {
+    --at-bg: #161c19;
+    --at-line: #2b3430;
+    --at-ink: #7d8b83;
+    --at-on: #22c55e;
+    --at-badge: #fb4f74;
+}
+
+@media (max-width: 899.98px) {
+    .app-tabs {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 990;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        height: calc(var(--at-h) + env(safe-area-inset-bottom));
+        padding: .35rem 0 env(safe-area-inset-bottom);
+        background: var(--at-bg);
+        border-top: 1px solid var(--at-line);
+        font-family: "Nunito", system-ui, sans-serif;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .app-tab {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: .12rem;
+        min-height: 2.75rem;
+        color: var(--at-ink);
+        font-size: .625rem;       /* 10px, as in the app */
+        font-weight: 800;
+        line-height: 1.1;
+        text-decoration: none;
+    }
+    .app-tab:active { opacity: .75; }
+    .app-tab.is-on { color: var(--at-on); }
+
+    .app-tab-icon {
+        position: relative;
+        display: grid;
+        place-items: center;
+        height: 1.5rem;
+        font-size: 1.12rem;
+    }
+
+    /* the Home mark is always green, like the app's */
+    .app-tabs .sm-home-mark { display: grid; place-items: center; font-style: normal; }
+    .app-tabs .sm-home-mark svg { width: 1.3rem; height: 1.3rem; stroke: var(--at-on); }
+
+    .app-tab-avatar {
+        display: grid;
+        place-items: center;
+        width: 1.45rem;
+        height: 1.45rem;
+        border-radius: 50%;
+        border: 1.5px solid currentColor;
+        font-size: .72rem;
+        font-weight: 900;
+    }
+    .app-tab.is-on .app-tab-avatar { background: var(--at-on); border-color: var(--at-on); color: #fff; }
+
+    .app-tab-count {
+        position: absolute;
+        top: -.2rem;
+        right: -.65rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1rem;
+        height: 1rem;
+        padding: 0 .25rem;
+        border-radius: 999px;
+        background: var(--at-badge);
+        color: #fff;
+        font-size: .56rem;
+        font-weight: 900;
+        line-height: 1;
+    }
+
+    /* room under the page for the bar */
+    body:has(> .app-tabs),
+    body:has(.app-tabs) { padding-bottom: calc(var(--at-h, 3.5rem) + env(safe-area-inset-bottom)) !important; }
+
+    /* things that sit at the bottom of the screen move up above the bar */
+    body:has(.app-tabs) .qs { --qs-lift: 3.6rem; }
+    body:has(.app-tabs) .hm-floatbar { bottom: calc(4.5rem + env(safe-area-inset-bottom)) !important; }
+    body:has(.app-tabs) #activeDeliveryToast { bottom: calc(4.5rem + env(safe-area-inset-bottom)) !important; }
+
+    /* the old main-site bar (partials/main/bottom-nav) is replaced by these tabs */
+    body:has(.app-tabs) .sm-tabbar { display: none !important; }
+}
+
+/* ---------- 2. fewer shadows ---------- */
+
+/* everything flat ... */
+body *:not(:focus):not(:focus-visible),
+body *::before,
+body *::after {
+    box-shadow: none !important;
+}
+
+/* ... except what floats over the page */
+body :is(
+    .modal, .pop-up, .large-box, .pac-container,
+    .sheet-panel, .loc-drop, .dn-dialog, .dn-sheet, .gr-shopby-sheet,
+    .ui-pop, .sub-menu, .drop-down, .sm-doc-menu, .sv-search-results,
+    .qs-fab, .qs-panel, .dm-fab, .hm-floatbar,
+    .sm-toast, .sm-toasts > *,
+    dialog, [role="dialog"], [role="menu"], [role="listbox"]
+):not(:focus) {
+    box-shadow: 0 12px 32px -8px rgba(15, 23, 20, .22), 0 2px 6px rgba(15, 23, 20, .08) !important;
+}

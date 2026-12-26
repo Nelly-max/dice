@@ -13,9 +13,9 @@ return [
     |
     */
 
-    'radius_steps_m' => [1000, 2000, 3000],
+    'radius_steps_m' => [1000, 2000, 3000, 5000],
 
-    'max_radius_m' => 3000,
+    'max_radius_m' => 5000,   // shops deliver up to 5 km (same as Farm Market)
 
     /*
     |--------------------------------------------------------------------------

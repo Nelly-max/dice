@@ -112,9 +112,19 @@ class Inventory extends Model
         return (bool) $this->container?->isTruck();
     }
 
-    /** Price for an option (refill | bottled | truck). */
+    /** Bottles in one pack (e.g. 24), or null for a single container. */
+    public function packSize(): ?int
+    {
+        return $this->container?->packSize();
+    }
+
+    /** Price for an option (refill | bottled | truck). A pack is sold sealed: no refill. */
     public function priceFor(string $option): ?float
     {
+        if ($option === 'refill' && $this->packSize()) {
+            return null;
+        }
+
         $p = match ($option) {
             'refill' => $this->refill_price,
             'bottled' => $this->sale_price,
@@ -133,7 +143,9 @@ class Inventory extends Model
 
         return trim(match ($option) {
             'truck' => 'Clean water truck · ' . $size,
-            'bottled' => ($brand ?: 'Bottled water') . ' ' . $size . ($brand ? ' bottled water' : ''),
+            'bottled' => $this->packSize()
+                ? ($brand ?: 'Bottled water') . ' ' . $size . ' (' . $this->packSize() . ' bottles)'
+                : ($brand ?: 'Bottled water') . ' ' . $size . ($brand ? ' bottled water' : ''),
             default => ($brand ?: 'Purified water') . ' ' . $size . ' refill',
         });
     }

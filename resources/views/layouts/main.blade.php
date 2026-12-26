@@ -24,10 +24,12 @@
         'resources/css/reused.css',
         'resources/css/tokens.css',
         'resources/css/smart-home.css',
+        'resources/css/components.css',   // the delivery-location sheet (modals.map)
 
         'resources/js/reused.js',
         'resources/js/modal.js',
         'resources/js/smart-home.js',
+        'resources/js/map.js',            // "Deliver to" on the home page opens modals.map
     ])
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,6 +47,16 @@
         @yield('content')
     </main>
 
-    @include('partials.main.bottom-nav')
+    {{-- delivery-location sheet (home page "Deliver to"), as in the shops --}}
+    @include('modals.map')
+
+    {{-- phones: the app's five tabs (Home · Products · Orders · Cart · Profile) --}}
+    @include('partials.app-tabs')
+
+    <script
+        src="https://maps.googleapis.com/maps/api/js?key={{ config('services.google_maps.api_key') }}&libraries=places"
+        async
+        defer>
+    </script>
 </body>
 </html>

@@ -49,7 +49,7 @@ class MobileSession
         $session->start();
         $request->setLaravelSession($session);
 
-        $this->syncLocation($request);
+        $newPin = $this->syncLocation($request);
 
         // signed in with a token: the website's customer guard sees the same person
         // (until Laravel Sanctum is installed - composer require laravel/sanctum - nobody is signed in
@@ -65,6 +65,11 @@ class MobileSession
                 ], 401);
             }
             Auth::guard('customer')->setUser($user);
+
+            // the app's new pin is the cart's location on the account too (DeliveryLocationService)
+            if ($newPin) {
+                app(\App\Services\DeliveryLocationService::class)->remember($request);
+            }
         }
 
         try {
@@ -78,8 +83,12 @@ class MobileSession
         return $response;
     }
 
-    /** the app's chosen delivery location (headers) becomes the session's delivery_location */
-    private function syncLocation(Request $request): void
+    /**
+     * the app's chosen delivery location (headers) becomes the session's delivery_location;
+     * true when the pin is new. "none" (the phone has no pin): the session's goes, and a
+     * signed-in customer's saved one is used instead (DeliveryLocationService::get).
+     */
+    private function syncLocation(Request $request): bool
     {
         $lat = $request->header('X-Latitude');
         $lng = $request->header('X-Longitude');
@@ -88,11 +97,11 @@ class MobileSession
             // the person cleared their location in the app
             $request->session()->forget(['delivery_location', 'checkout.delivery']);
 
-            return;
+            return false;
         }
 
         if (!is_numeric($lat) || !is_numeric($lng) || abs((float) $lat) > 90 || abs((float) $lng) > 180) {
-            return;
+            return false;
         }
 
         $lat = round((float) $lat, 7);
@@ -106,7 +115,7 @@ class MobileSession
             && round((float) $saved['longitude'], 7) === $lng;
 
         if ($same && !$request->hasHeader('X-Address')) {
-            return;
+            return false;
         }
 
         $request->session()->put('delivery_location', [
@@ -121,5 +130,7 @@ class MobileSession
             // a new pin means a new delivery cost (same as DeliveryLocationController)
             $request->session()->forget('checkout.delivery');
         }
+
+        return !$same;
     }
 }

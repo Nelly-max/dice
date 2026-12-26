@@ -69,14 +69,7 @@ class MetaController extends ApiController
 
     public function location(Request $request, DeliveryLocationService $service)
     {
-        $saved = $request->session()->get('delivery_location');
-
-        return $this->ok($service->get($request) ? [
-            'latitude' => (float) $saved['latitude'],
-            'longitude' => (float) $saved['longitude'],
-            'address' => $saved['address'] ?? null,
-            'county' => $saved['county'] ?? null,
-            'town' => $saved['town'] ?? null,
-        ] : null);
+        // the phone's pin, or for a signed-in customer without one, the cart's saved location
+        return $this->ok($service->details($request));
     }
 }

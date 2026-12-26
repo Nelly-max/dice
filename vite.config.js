@@ -36,6 +36,8 @@ export default defineConfig({
                 'resources/css/ui-controls.css',   // custom select + date picker (every page)
                 'resources/css/skeleton.css',      // skeleton loading (every page)
                 'resources/css/delivery-nav.css',  // rider delivery map page (layouts/delivery)
+                'resources/css/app-look.css',      // phone tab bar + fewer shadows (partials/app-tabs, every customer page)
+                'resources/css/markets.css',       // new markets' public pages (markets/*)
 
 
                 'resources/js/softnav.js',
@@ -52,6 +54,7 @@ export default defineConfig({
                 'resources/js/riderLocation.js',
                 'resources/js/rider-request.js',     // delivery requests on non-Hub pages
                 'resources/js/hub.js',
+                'resources/js/markets.js',         // new markets' public pages
                 'resources/js/hubnav.js',
                 'resources/js/calendar.js',
                 'resources/js/deliveryMap.js',     // rider delivery map (layouts/delivery)

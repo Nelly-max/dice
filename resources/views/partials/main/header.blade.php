@@ -38,7 +38,7 @@
 
             {{-- cart: icon with a count bubble, like an app --}}
             <a href="{{ route('cart.index') }}" class="sm-cart-icon" aria-label="My cart">
-                <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>
+                <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i>
                 <b class="cart-count" @style(['display: none' => $cartCount < 1])>{{ $cartCount }}</b>
             </a>
         </div>

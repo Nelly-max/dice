@@ -54,11 +54,11 @@
                         <div class="wt-opt" role="listitem">
                             <span class="wt-opt-icon" aria-hidden="true"><i class="{{ $opt['icon'] }}"></i></span>
                             <span class="wt-opt-text">
-                                <b>{{ $offer->option === 'bottled' ? 'New bottle' : ($offer->option === 'truck' ? 'Clean water by truck' : 'Refill') }}</b>
+                                <b>{{ $offer->option === 'bottled' ? (!empty($offer->pack) ? 'Pack of ' . $offer->pack : 'New bottle') : ($offer->option === 'truck' ? 'Clean water by truck' : 'Refill') }}</b>
                                 <small>
                                     @switch($offer->option)
                                         @case('refill') Your empty {{ $size }} bottle refilled with purified water @break
-                                        @case('bottled') A new, sealed {{ $size }} bottle of water @break
+                                        @case('bottled') @if (!empty($offer->pack)) A sealed pack of {{ $offer->pack }} bottles, price per pack @else A new, sealed {{ $size }} bottle of water @endif @break
                                         @default {{ $size }} of clean water to your tank, per trip
                                     @endswitch
                                 </small>

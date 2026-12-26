@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Services\DeliveryLocationService;
 use Illuminate\Http\Request;
 
 class DeliveryLocationController extends Controller
@@ -37,6 +38,9 @@ class DeliveryLocationController extends Controller
         // a new pin means a new delivery cost
         $request->session()->forget('checkout.delivery');
 
+        // signed in: the cart's location is kept on the account too (other phones and browsers)
+        app(DeliveryLocationService::class)->remember($request);
+
         return response()->json([
             'success' => true,
             'location' => [
@@ -48,6 +52,8 @@ class DeliveryLocationController extends Controller
 
     public function get(Request $request)
     {
+        // a signed-in customer without a pin here gets the one saved on the account
+        app(DeliveryLocationService::class)->get($request);
         $location = $request->session()->get('delivery_location');
 
         return response()->json([
@@ -58,10 +64,10 @@ class DeliveryLocationController extends Controller
 
     public function clear(Request $request)
     {
-        $request->session()->forget('delivery_location');
+        app(DeliveryLocationService::class)->clear($request);
 
         return response()->json([
             'success' => true,
         ]);
     }
-}
+}

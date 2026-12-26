@@ -62,7 +62,14 @@ class CheckoutController extends ApiController
         $quote = $distance instanceof JsonResponse ? $distance->getData(true) : [];
 
         if ($distance->getStatusCode() >= 400) {
-            return $this->fail($quote['message'] ?? 'We could not work out the delivery cost.', $distance->getStatusCode(), $quote['code'] ?? 'quote_failed');
+            // out_of_range: the delivery location moved too far from a shop; details.shops says
+            // which (subdivision, shop, business_account, radius_km, cart_ids) for the app's choices
+            return $this->fail(
+                $quote['message'] ?? 'We could not work out the delivery cost.',
+                $distance->getStatusCode(),
+                $quote['code'] ?? 'quote_failed',
+                isset($quote['shops']) ? ['shops' => $quote['shops']] : []
+            );
         }
 
         $subtotal = $items->sum(fn ($i) => ($i->price ?? 0) * $i->quantity);

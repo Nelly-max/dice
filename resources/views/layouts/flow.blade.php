@@ -81,5 +81,9 @@
     {{-- pages can add sheets here, e.g. the delivery location sheet on checkout --}}
     @stack('sheets')
 
+    {{-- phones: the app's tabs on the cart page; checkout and payment keep their pinned button, as in the app --}}
+    @if (request()->routeIs('cart.index'))
+        @include('partials.app-tabs', ['active' => 'cart'])
+    @endif
 </body>
 </html>

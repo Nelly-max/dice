@@ -53,6 +53,17 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         );
 
+        if (response.status === 422) {
+            const why = await response.json().catch(() => ({}));
+            // the delivery location moved too far from a shop in this order: offer the two ways out
+            if (why.code === "out_of_range") {
+                form.dataset.deliveryReady = "";
+                if (deliveryDisplay) deliveryDisplay.textContent = "Too far";
+                showOutOfRange(form, why);
+                return;
+            }
+        }
+
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
         }
@@ -141,6 +152,73 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
 });
+
+/**
+ * The delivery location is more than a shop's delivery radius (5 km) away
+ * (CheckoutController@calculateDistance, code out_of_range): say so at the top of the
+ * checkout with two choices: change the delivery location, or empty that shop's items
+ * (POST /cart/shop/clear) and go back to shop near the new location.
+ */
+function showOutOfRange(form, why) {
+    const shops = Array.isArray(why.shops) ? why.shops : [];
+    const first = shops[0] || {};
+    const section = first.subdivision || "these";
+
+    form.querySelector(".cx-far")?.remove();
+    const box = document.createElement("div");
+    box.className = "cx-far";
+    box.setAttribute("role", "alert");
+    // styled here so no stylesheet change is needed
+    box.style.cssText = "margin:0 0 16px;padding:14px 16px;border-radius:12px;background:#fef2f2;color:#7f1d1d;"
+        + "font-size:.92rem;line-height:1.45;grid-column:1/-1";
+
+    const text = document.createElement("p");
+    text.style.cssText = "margin:0 0 10px;font-weight:600";
+    text.textContent = why.message || "Your delivery location is too far from a shop in this order.";
+    box.appendChild(text);
+
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;flex-wrap:wrap;gap:8px";
+    const button = (label, primary) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = label;
+        b.style.cssText = "padding:9px 14px;border-radius:999px;font-weight:700;cursor:pointer;font-size:.88rem;"
+            + (primary ? "border:0;background:#b91c1c;color:#fff" : "border:1px solid #b91c1c;background:transparent;color:#b91c1c");
+        row.appendChild(b);
+        return b;
+    };
+
+    button("Change delivery location", true).addEventListener("click", () => {
+        if (typeof window.showModal === "function" && document.getElementById("mapModal")) window.showModal("mapModal");
+        else location.href = "/cart";
+    });
+
+    const empty = button(shops.length > 1 ? "Empty those items" : `Empty my ${section} items`, false);
+    empty.addEventListener("click", async () => {
+        empty.disabled = true;
+        const token = document.querySelector('meta[name="csrf-token"]')?.content || "";
+        try {
+            for (const s of shops) {
+                const res = await fetch("/cart/shop/clear", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRF-TOKEN": token },
+                    body: JSON.stringify({ business_account: s.business_account }),
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            }
+            if (window.notify) window.notify.success("Those items were removed. Shops near your new location are shown now.");
+            location.href = "/cart";
+        } catch (e) {
+            empty.disabled = false;
+            if (window.notify) window.notify.error("We couldn't empty those items. Please try again.");
+        }
+    });
+
+    box.appendChild(row);
+    form.prepend(box);
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 
 // "Retry" after a failed delivery cost: reload the page (cheap, the route is cached on the server)
 document.addEventListener("click", (e) => {

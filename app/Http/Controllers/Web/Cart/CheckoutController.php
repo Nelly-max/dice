@@ -13,6 +13,7 @@ use App\Models\ProductVariables\SubdivisionDelivery;
 use App\Models\ProductVariables\StoreDelivery;
 use App\Models\CustomerAddress;
 use App\Models\Customer\Cart;
+use App\Support\CartRange;
 
 
 class CheckoutController extends Controller
@@ -414,6 +415,28 @@ class CheckoutController extends Controller
             return response()->json([
                 'message' => 'Checkout shipment not found.'
             ], 422);
+        }
+
+        // The buyer may have moved their delivery location since choosing the shop: a shop more
+        // than its delivery radius away (5 km) can't take this order. Sections set up in the hub
+        // for countrywide parcels are left to the parcel rules below.
+        $guarded = collect($shipments)
+            ->reject(fn ($s) => $countrywide->market((int) $s['subdivision_id']))
+            ->pluck('cart_ids')->flatten()->all();
+        if ($guarded) {
+            $far = CartRange::outOfRange(
+                Cart::forCurrent()->whereIn('id', $guarded)->get(['id', 'stockable_type', 'business_account']),
+                $location
+            );
+
+            if ($far) {
+                return response()->json([
+                    'code' => 'out_of_range',
+                    'message' => CartRange::message($far),
+                    // per shop: subdivision, shop, business_account, radius_km, cart_ids
+                    'shops' => $far,
+                ], 422);
+            }
         }
 
         $businesses = [];

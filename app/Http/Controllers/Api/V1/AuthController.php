@@ -364,7 +364,7 @@ class AuthController extends ApiController
     /** a new token for this phone + the profile */
     private function session(ApiCustomer $customer, ?string $device): array
     {
-        $this->adoptGuestCart($customer);
+        $cartNotices = $this->adoptGuestCart($customer);
 
         $expires = now()->addDays(max(1, (int) config('mobile.token_days', 60)));
         $token = $customer->createToken(mb_substr($device ?: 'Smart Market app', 0, 100), ['app'], $expires);
@@ -373,39 +373,35 @@ class AuthController extends ApiController
             'token' => $token->plainTextToken,
             'expires_at' => $expires->toIso8601String(),
             'customer' => $this->profile($customer),
+            // the cart's delivery location (saved on the account): a phone without one takes it
+            'delivery_location' => app(\App\Services\DeliveryLocationService::class)->details(request()),
+            // e.g. "Your Home Market items from Naivas were replaced with the ones you just added."
+            'cart_notices' => $cartNotices,
         ];
     }
 
     /**
      * What this phone put in the cart before signing in moves onto the account, exactly like the
-     * website's login (Auth\AuthController): the same item already in the account's cart gets the
-     * quantities added together. The phone's session is MobileSession's per-device session.
+     * website's login (Auth\AuthController), through App\Support\CartMerge: the same item gets the
+     * quantities added together, and within a subdivision the shop just shopped from wins.
+     * The phone's session is MobileSession's per-device session.
      */
-    private function adoptGuestCart(ApiCustomer $customer): void
+    private function adoptGuestCart(ApiCustomer $customer): array
     {
         try {
             $sessionId = session()->getId();
-            if (!$sessionId) {
-                return;
-            }
+            $notices = $sessionId ? \App\Support\CartMerge::adoptGuest($sessionId, (int) $customer->id) : [];
 
-            $guestItems = \App\Models\Customer\Cart::where('session_id', $sessionId)->whereNull('user_id')->get();
-            foreach ($guestItems as $guestItem) {
-                $existing = \App\Models\Customer\Cart::where('user_id', $customer->id)
-                    ->where('stockable_id', $guestItem->stockable_id)
-                    ->where('stockable_type', $guestItem->stockable_type)
-                    ->where('business_account', $guestItem->business_account)
-                    ->first();
+            // the delivery location follows the account (DeliveryLocationService::signedIn); the
+            // customer guard is set for the rest of this request so it is saved on the account
+            \Illuminate\Support\Facades\Auth::guard('customer')->setUser($customer);
+            app(\App\Services\DeliveryLocationService::class)->signedIn(request());
 
-                if ($existing) {
-                    $existing->increment('quantity', $guestItem->quantity);
-                    $guestItem->delete();
-                } else {
-                    $guestItem->update(['user_id' => $customer->id, 'session_id' => null]);
-                }
-            }
+            return $notices;
         } catch (\Throwable $e) {
             report($e);   // signing in never fails because of the cart
+
+            return [];
         }
     }
 

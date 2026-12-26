@@ -86,6 +86,7 @@ Route::prefix('v1')
         Route::post('/cart/items', [V1\CartController::class, 'add'])->name('cart.add');
         Route::patch('/cart/items/{id}', [V1\CartController::class, 'update'])->whereNumber('id')->name('cart.update');
         Route::delete('/cart/items/{id}', [V1\CartController::class, 'remove'])->whereNumber('id')->name('cart.remove');
+        Route::post('/cart/shop/clear', [V1\CartController::class, 'clearShop'])->name('cart.shop.clear');
 
         // signed in
         Route::middleware(MobileAuth::class)->group(function () {

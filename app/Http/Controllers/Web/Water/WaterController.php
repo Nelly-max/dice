@@ -279,6 +279,7 @@ class WaterController extends Controller
                     'name' => $row->nameFor($option),
                     'brand' => $pic['brand'],
                     'size' => $row->sizeLabel(),
+                    'pack' => $row->packSize(),           // bottles per pack, null = single
                     'container' => $row->container?->name,
                     'image' => $pic['image'],
                     'price' => $price,
