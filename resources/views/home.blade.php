@@ -14,7 +14,6 @@
     $hour = now()->hour;
     $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
     $firstName = $customer ? \Illuminate\Support\Str::of($customer->name ?? '')->explode(' ')->first() : null;
-    $mediaBase = rtrim(config('app.media_url'), '/');
     $radiusKm = config('homemarket.max_radius_m', 5000) / 1000;
 
     // the cart's delivery location (DeliveryLocationService: the session's, or the account's saved one)
@@ -28,19 +27,6 @@
         asset('img/homeMarket/Hero_Banner_3.jpg'),
         asset('img/homeMarket/Hero_Banner_1.jpg'),
     ]);
-
-    // each section's soft tint and accent, as in the app (lib/theme.js PALETTES)
-    $tints = [
-        'homemarket' => ['#ffe3cc', '#e8590c'], 'liquorhub' => ['#ffe4e9', '#9f1239'],
-        'glamroom' => ['#fce7f3', '#db2777'], 'farmmarket' => ['#ecfccb', '#4d7c0f'],
-        'cookinggas' => ['#e6efff', '#1d63d8'], 'gas' => ['#e6efff', '#1d63d8'],
-        'water' => ['#dff4fa', '#0891b2'], 'homecity' => ['#eef0ff', '#4f46e5'],
-        'airbnb' => ['#efe8fd', '#7c3aed'],
-    ];
-    $tintFor = function ($sub) use ($tints) {
-        $key = preg_replace('/[^a-z]/', '', \Illuminate\Support\Str::lower($sub->weblink ?: $sub->name));
-        return $tints[$key] ?? ['#e8f7ee', '#16a34a'];
-    };
 
     // the app's layoutRows()
     $groups = collect($majorDivisions)->filter(fn ($m) => $m->subDivisions->isNotEmpty())->values();
@@ -121,17 +107,17 @@
                 @if ($row['type'] === 'pair')
                     <div class="ah-pair">
                         @foreach ($row['items'] as $division)
-                            @include('partials.main.home-panel', ['division' => $division, 'tintFor' => $tintFor, 'mediaBase' => $mediaBase])
+                            @include('partials.main.home-panel', ['division' => $division])
                         @endforeach
                     </div>
                 @elseif ($row['type'] === 'wide')
-                    @php $sub = $row['division']->subDivisions->first(); [$tint, $accent] = $tintFor($sub); @endphp
+                    @php $sub = $row['division']->subDivisions->first(); [$tint, $accent] = \App\Support\SectionLook::tint($sub); $logo = \App\Support\SectionLook::logo($sub); @endphp
                     <a href="{{ route('subdivision.route', $sub->weblink) }}" class="ah-panel ah-wide">
                         <span class="ah-mark ah-mark-lg" style="--tint: {{ $tint }}; --mark: {{ $accent }}">
-                            @if (!empty($sub->logo))
-                                <img src="{{ $mediaBase . '/' . ltrim($sub->logo, '/') }}" alt="" loading="lazy">
+                            @if ($logo)
+                                <img src="{{ $logo }}" alt="" loading="lazy">
                             @else
-                                <b>{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($sub->name, 0, 1)) }}</b>
+                                <b>{{ \App\Support\SectionLook::initial($sub) }}</b>
                             @endif
                         </span>
                         <span class="ah-wide-text">
@@ -141,7 +127,7 @@
                         <i class="fa-solid fa-chevron-right ah-go" aria-hidden="true"></i>
                     </a>
                 @else
-                    @include('partials.main.home-panel', ['division' => $row['division'], 'tintFor' => $tintFor, 'mediaBase' => $mediaBase])
+                    @include('partials.main.home-panel', ['division' => $row['division']])
                 @endif
             @empty
                 <p class="ah-empty">No services are open yet. Please check back soon.</p>

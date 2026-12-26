@@ -1,21 +1,25 @@
-{{-- One division on the home page: its name and its sections as tiles (home.blade.php, like the app's SectionPanel). --}}
-<section class="ah-panel" id="division-{{ $division->id }}">
+{{--
+    One division as a panel: its name and its sections as tiles, like the app's SectionPanel.
+    Used by home.blade.php and products.blade.php (pass 'attrs' for extra attributes, e.g. data-cat).
+    Colours and logos: App\Support\SectionLook.
+--}}
+<section class="ah-panel" id="division-{{ $division->id }}" {!! $attrs ?? '' !!}>
     <header class="ah-panel-head">
         <h2>{{ $division->name }}</h2>
-        @if ($division->subDivisions->count() > 4)
+        @if (!empty($count) || $division->subDivisions->count() > 4)
             <small>{{ $division->subDivisions->count() }}</small>
         @endif
     </header>
 
     <div class="ah-tiles">
         @foreach ($division->subDivisions as $sub)
-            @php [$tint, $accent] = $tintFor($sub); @endphp
+            @php [$tint, $accent] = \App\Support\SectionLook::tint($sub); $logo = \App\Support\SectionLook::logo($sub); @endphp
             <a href="{{ route('subdivision.route', $sub->weblink) }}" class="ah-tile">
                 <span class="ah-mark" style="--tint: {{ $tint }}; --mark: {{ $accent }}">
-                    @if (!empty($sub->logo))
-                        <img src="{{ $mediaBase . '/' . ltrim($sub->logo, '/') }}" alt="" loading="lazy">
+                    @if ($logo)
+                        <img src="{{ $logo }}" alt="" loading="lazy">
                     @else
-                        <b>{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($sub->name, 0, 1)) }}</b>
+                        <b>{{ \App\Support\SectionLook::initial($sub) }}</b>
                     @endif
                 </span>
                 <span class="ah-tile-name">{{ $sub->name }}</span>

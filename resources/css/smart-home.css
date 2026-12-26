@@ -1012,3 +1012,78 @@ body.sm-home { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     .ah-promise small { font-size: .6rem; }
     .ah-mark { width: 2.6rem; height: 2.6rem; }
 }
+
+/*
+|--------------------------------------------------------------------------
+| App products (products.blade.php, 26 Dec 2026): like the app's Products tab
+|--------------------------------------------------------------------------
+| Title and a line, the chip row fixed at the top while scrolling, then each
+| group as a panel (partials/main/home-panel), four tiles to a row on phones.
+| On phones the page has no header, as in the app: the tabs do the navigating.
+*/
+
+.ah-products { padding: 1.5rem var(--gutter) 2.5rem; }
+.ah-products-head h1 { margin: 0; color: var(--ah-ink); font-size: 1.75rem; font-weight: 900; letter-spacing: -.02em; }
+.ah-products-head p { margin: .25rem 0 0; color: var(--ah-soft); font-size: .9rem; font-weight: 700; }
+
+.ah-chips {
+    position: sticky;
+    top: 4.25rem;               /* below the computer header */
+    z-index: 30;
+    display: flex;
+    gap: .5rem;
+    margin: 1rem calc(-1 * var(--gutter)) .9rem;
+    padding: .55rem var(--gutter);
+    overflow-x: auto;
+    background: var(--page-bg);
+    scrollbar-width: none;
+}
+.ah-chips::-webkit-scrollbar { display: none; }
+.ah-cat-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ah-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: .4rem;
+    padding: .45rem .8rem;
+    border: 1px solid var(--ah-line);
+    border-radius: 999px;
+    background: var(--ah-card);
+    color: var(--ah-ink);
+    font-size: .82rem;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+}
+.ah-chip b {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.2rem;
+    height: 1.2rem;
+    padding: 0 .3rem;
+    border-radius: 999px;
+    background: var(--ah-brand-tint);
+    color: var(--ah-brand-text);
+    font-size: .66rem;
+    font-weight: 900;
+}
+.ah-cat-input:checked + .ah-chip { border-color: var(--ah-brand); background: var(--ah-brand); color: #fff; }
+.ah-cat-input:checked + .ah-chip b { background: rgba(255, 255, 255, .22); color: #fff; }
+.ah-cat-input:focus-visible + .ah-chip { outline: 2px solid var(--ah-brand); outline-offset: 2px; }
+
+.ah-products-list { display: grid; gap: 1rem; }
+@media (min-width: 900px) {
+    .ah-products-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 899.98px) {
+    body.sm-home:has(.ah-products) .sm-header { display: none; }
+    .ah-products { padding: calc(1rem + env(safe-area-inset-top)) 1rem 2rem; --gutter: 1rem; }
+    .ah-products-head h1 { font-size: 1.35rem; }
+    .ah-products-head p { font-size: .78rem; }
+    .ah-chips { top: 0; margin-top: .75rem; padding-top: .5rem; padding-bottom: .5rem; }
+    .ah-chip { padding: .38rem .7rem; font-size: .75rem; }
+    .ah-products-list { gap: .75rem; }
+    .ah-products .ah-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

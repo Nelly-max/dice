@@ -70,7 +70,5 @@
         defer>
     </script>
 
-    {{-- phones: the app's five tabs (Home · Products · Orders · Cart · Profile) --}}
-    @include('partials.app-tabs')
 </body>
 </html>
