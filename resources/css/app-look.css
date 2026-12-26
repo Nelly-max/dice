@@ -41,7 +41,7 @@ body.dark-mode .app-tabs {
         height: calc(var(--at-h) + env(safe-area-inset-bottom));
         padding: .35rem 0 env(safe-area-inset-bottom);
         background: var(--at-bg);
-        border-top: 1px solid var(--at-line);
+        border-top: 0;           /* no line above the tabs */
         font-family: "Nunito", system-ui, sans-serif;
         -webkit-tap-highlight-color: transparent;
     }

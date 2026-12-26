@@ -966,3 +966,49 @@ body.sm-home.dark-mode .ah-mark { background: color-mix(in srgb, var(--tint) 18%
     body.sm-home .sm-actions > :is(.sm-icon-btn, .sm-login, .sm-account, .sm-cart-icon),
     body.sm-home .sm-actions > :is(.sm-icon-btn, .sm-login, .sm-account, .sm-cart-icon) :is(i, .sm-avatar) { color: color-mix(in srgb, var(--ah-soft) 85%, var(--ah-card)); }
 }
+
+/* App home on phones: compact type and sizes, like the app (26 Dec 2026).
+   Sizes step down again on narrow phones (≤ 420 px). */
+body.sm-home { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+@media (max-width: 899.98px) {
+    body.sm-home .sm-logo img, body.sm-home .sm-logo-mark { width: 2rem; height: 2rem; }
+    body.sm-home .sm-logo span { font-size: 1.02rem; }
+    body.sm-home .sm-actions { gap: .4rem; }
+    body.sm-home .sm-actions > :is(.sm-icon-btn, .sm-login, .sm-account, .sm-cart-icon) { width: 2rem; height: 2rem; font-size: .8rem; }
+
+    .ah-top { gap: .7rem; padding: .25rem 1rem 1rem; }
+    .ah-greeting { font-size: .8rem; }
+    .ah-h1 { margin-top: -.45rem; font-size: 1.3rem; line-height: 1.22; letter-spacing: -.015em; }
+    .ah-deliver { gap: .55rem; padding: .5rem .65rem; border-radius: .85rem; }
+    .ah-pin { width: 1.9rem; height: 1.9rem; font-size: .8rem; }
+    .ah-deliver-text small { font-size: .66rem; }
+    .ah-deliver-text strong { font-size: .82rem; }
+    .ah-change { font-size: .76rem; }
+
+    .ah-page { gap: .85rem; padding: .85rem 1rem 2rem; }
+    body.sm-home .ah-hero { border-radius: 1rem; }
+    body.sm-home .ah-hero .buttons button { width: 1.75rem; height: 1.75rem; font-size: .65rem; }
+
+    .ah-promises { padding: .65rem .15rem; border-radius: 1rem; }
+    .ah-promise i { font-size: .95rem; }
+    .ah-promise strong { font-size: .72rem; }
+    .ah-promise small { font-size: .64rem; line-height: 1.25; }
+
+    .ah-sections, .ah-pair { gap: .75rem; }
+    .ah-panel { gap: .6rem; padding: .75rem .6rem .65rem; border-radius: 1.1rem; }
+    .ah-panel-head h2 { font-size: .9rem; }
+    .ah-tiles { gap: .5rem .3rem; grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr)); }
+    .ah-mark { width: 2.85rem; height: 2.85rem; }
+    .ah-mark b { font-size: 1.05rem; }
+    .ah-tile-name { font-size: .66rem; }
+    .ah-wide { padding: .6rem .75rem; }
+    .ah-wide-text strong { font-size: .85rem; }
+}
+
+@media (max-width: 420px) {
+    .ah-h1 { font-size: 1.2rem; }
+    .ah-promise strong { font-size: .68rem; }
+    .ah-promise small { font-size: .6rem; }
+    .ah-mark { width: 2.6rem; height: 2.6rem; }
+}
