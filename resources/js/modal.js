@@ -75,32 +75,56 @@ document.addEventListener("DOMContentLoaded", () => {
     document.body.style.overflow = "";
   };
 
-  /* Drag the handle down to dismiss a sheet. */
+  /*
+   * Swipe a sheet down to close it: drag its grab bar or its header (.sheet-handle, .sheet-head,
+   * the location sheet's .loc-head) down past 90px, or flick it down. Short drags spring back.
+   * Taps on buttons in the header still work (nothing moves until the finger moves).
+   */
   function enableSheetSwipe(modal) {
-    const head = modal.querySelector(".sheet-head");
     const panel = modal.querySelector(".sheet-panel");
-    if (!head || !panel || head._swipe) return;
-    head._swipe = true;
+    if (!panel || panel._swipe) return;
+    panel._swipe = true;
 
+    const grips = ".sheet-handle, .sheet-head, .loc-head";
     let startY = null;
+    let startT = 0;
+    let dy = 0;
 
-    head.addEventListener("touchstart", e => { startY = e.touches[0].clientY; }, { passive: true });
+    panel.addEventListener("touchstart", e => {
+      if (!e.target.closest(grips) || e.touches.length > 1) return;
+      startY = e.touches[0].clientY;
+      startT = Date.now();
+      dy = 0;
+      panel.style.transition = "none";
+    }, { passive: true });
 
-    head.addEventListener("touchmove", e => {
+    panel.addEventListener("touchmove", e => {
       if (startY === null) return;
-      const dy = Math.max(0, e.touches[0].clientY - startY);
+      dy = Math.max(0, e.touches[0].clientY - startY);
       panel.style.animation = "none";
       panel.style.transform = `translateY(${dy}px)`;
     }, { passive: true });
 
-    head.addEventListener("touchend", e => {
+    const end = () => {
       if (startY === null) return;
-      const dy = e.changedTouches[0].clientY - startY;
+      const fast = dy > 30 && dy / Math.max(1, Date.now() - startT) > 0.6; // a quick flick down
       startY = null;
-      panel.style.transform = "";
-      panel.style.animation = "";
-      if (dy > 90) window.closeModal();
-    });
+      panel.style.transition = "transform .22s ease";
+      if (dy > 90 || fast) {
+        panel.style.transform = "translateY(100%)";
+        setTimeout(() => {
+          window.closeModal();
+          panel.style.transition = "";
+          panel.style.transform = "";
+          panel.style.animation = "";
+        }, 200);
+      } else {
+        panel.style.transform = "";
+        setTimeout(() => { panel.style.transition = ""; panel.style.animation = ""; }, 230);
+      }
+    };
+    panel.addEventListener("touchend", end);
+    panel.addEventListener("touchcancel", end);
   }
 
 });

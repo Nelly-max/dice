@@ -554,3 +554,8 @@ body[data-subdivision] #mapModal.loc-sheet .loc-search #place-search,
 #mapModal.loc-sheet .loc-head h2.loc-title { display: flex; align-items: flex-start; gap: .5rem; font-size: 1rem; font-weight: 800; line-height: 1.35; }
 #mapModal.loc-sheet .loc-title i { flex: none; margin-top: .15rem; color: var(--accent, #16a34a); font-size: .95rem; }
 #mapModal.loc-sheet .loc-title span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Location sheet: a grab bar on top; the bar and the title can be swiped down to close (modal.js) */
+#mapModal.loc-sheet .loc-grab { margin: -.25rem auto .7rem; }
+#mapModal.loc-sheet :is(.loc-grab, .loc-head) { touch-action: none; }
+@media (min-width: 900px) { #mapModal.loc-sheet .loc-grab { display: none; } }

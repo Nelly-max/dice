@@ -9,6 +9,9 @@
     <div class="modal-overlay"></div>
 
     <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="locTitle">
+        {{-- grab bar: swipe it (or the title) down to close (modal.js enableSheetSwipe) --}}
+        <span class="sheet-handle loc-grab" aria-hidden="true"></span>
+
         <section class="loc-step">
             <header class="loc-head">
                 <h2 id="locTitle" class="loc-title">
