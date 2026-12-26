@@ -12,7 +12,8 @@ use Illuminate\Support\Str;
 /**
  * Public pages of the new markets (config/newmarkets.php). Open to everyone, no login.
  *
- *   shop markets (Foods … Computers)   home · category · shop · product (/p/{token})
+ *   shop markets (Foods … Auto Parts)   home · category · shop · product (/p/{token})
+ *   Auto Parts: shop by car (?car=Make|Model&year=2016, kept for the visit): only parts that fit
  *   fleet markets (Car Hire, Heavy Machines)   home · shop · unit (/u/{token})
  *
  * Only what open shops list is shown: products.status = active (shop) or fleet units that
@@ -43,25 +44,32 @@ class MarketFrontController extends Controller
         }
 
         $db = DB::connection($m['connection']);
-        $products = $this->shopProducts($m, fn ($qb) => $qb->when($q !== '', fn ($w) => $w->where('p.name', 'like', "%{$q}%"))->limit(60));
-        $counts = $this->visible($m)->selectRaw('p.category_id, count(*) as n')->groupBy('p.category_id')->pluck('n', 'category_id');
+        $car = $this->car($request, $m);
+        $products = $this->shopProducts($m, fn ($qb) => $this->fits($qb, $car)->when($q !== '', fn ($w) => $w->where('p.name', 'like', "%{$q}%"))->limit(60));
+        // with a car picked: parts listed for no particular car (oils, batteries …) as well
+        $general = $car ? $this->shopProducts($m, fn ($qb) => $qb->whereNotExists(fn ($x) => $x->selectRaw('1')->from('product_fitments as f')->whereColumn('f.product_id', 'p.id'))
+            ->when($q !== '', fn ($w) => $w->where('p.name', 'like', "%{$q}%"))->limit(24)) : collect();
+        $counts = $this->fits($this->visible($m), $car)->selectRaw('p.category_id, count(*) as n')->groupBy('p.category_id')->pluck('n', 'category_id');
         $categories = $db->table('categories')->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
             ->each(fn ($c) => $c->count = (int) ($counts[$c->id] ?? 0));
 
-        return view('markets.shop.home', compact('m', 'link', 'products', 'categories', 'q') + ['shops' => $this->shops($m)]);
+        return view('markets.shop.home', compact('m', 'link', 'products', 'general', 'categories', 'q', 'car') + ['shops' => $this->shops($m), 'cars' => $this->cars($m)]);
     }
 
-    public function category(string $link, string $slug)
+    public function category(Request $request, string $link, string $slug)
     {
         $m = $this->market($link, 'shop');
         abort_unless($this->ready($m), 404);
         $db = DB::connection($m['connection']);
         $category = $db->table('categories')->where('slug', $slug)->where('is_active', true)->first() ?? abort(404);
         $ids = $db->table('categories')->where('parent_id', $category->id)->pluck('id')->push($category->id)->all();
-        $products = $this->shopProducts($m, fn ($qb) => $qb->whereIn('p.category_id', $ids)->limit(120));
+        $car = $this->car($request, $m);
+        $products = $this->shopProducts($m, fn ($qb) => $this->fits($qb, $car)->whereIn('p.category_id', $ids)->limit(120));
+        $general = $car ? $this->shopProducts($m, fn ($qb) => $qb->whereIn('p.category_id', $ids)
+            ->whereNotExists(fn ($x) => $x->selectRaw('1')->from('product_fitments as f')->whereColumn('f.product_id', 'p.id'))->limit(24)) : collect();
         $categories = $db->table('categories')->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
 
-        return view('markets.shop.category', compact('m', 'link', 'category', 'products', 'categories'));
+        return view('markets.shop.category', compact('m', 'link', 'category', 'products', 'general', 'categories', 'car') + ['cars' => $this->cars($m)]);
     }
 
     /* ================================================================== */
@@ -95,7 +103,7 @@ class MarketFrontController extends Controller
     /*  One product (shop markets): /{link}/p/{token}                      */
     /* ================================================================== */
 
-    public function product(string $link, string $token)
+    public function product(Request $request, string $link, string $token)
     {
         $m = $this->market($link, 'shop');
         abort_unless($this->ready($m), 404);
@@ -120,7 +128,14 @@ class MarketFrontController extends Controller
             ->sortBy('sort')->groupBy('group');
         $more = $live ? $this->shopProducts($m, fn ($qb) => $qb->where('p.id', '!=', $p->id)->limit(8), $p->business_account) : collect();
 
+        // Auto Parts: the cars it fits, and whether it fits the car the customer picked
+        $fits = !empty($m['fitments']) ? $db->table('product_fitments')->where('product_id', $p->id)->orderBy('make')->orderBy('model')->orderBy('year_from')->get() : collect();
+        $car = !empty($m['fitments']) ? $this->car($request, $m) : null;
+        $fitsCar = $car && $fits->contains(fn ($f) => $f->make === $car['make'] && $f->model === $car['model']
+            && (!$car['year'] || ((!$f->year_from || $f->year_from <= $car['year']) && (!$f->year_to || $f->year_to >= $car['year']))));
+
         return view('markets.shop.product', [
+            'fits' => $fits, 'car' => $car, 'fitsCar' => $fitsCar,
             'm' => $m, 'link' => $link, 'p' => $p, 'business' => $business, 'contact' => $this->contact($business, $p->name),
             'live' => $live, 'options' => $options, 'tiers' => $tiers, 'addons' => $addons, 'photos' => $photos, 'specs' => $specs, 'more' => $more,
             'tags' => (array) json_decode($p->diet_tags ?? '[]', true),
@@ -201,6 +216,56 @@ class MarketFrontController extends Controller
             ->select('b.id', 'b.account', 'b.name', 'b.logo')->selectRaw('count(*) as items')
             ->orderByDesc('items')->limit(12)->get();
         return $rows->each(fn ($b) => $b->logo_url = $this->url($b->logo));
+    }
+
+    /* ---------------- shop by car (markets with fitments) ---------------- */
+
+    /**
+     * The car the customer picked: ?car=Toyota|Axio&year=2016 (kept in the session for this
+     * market while they browse; ?car= with nothing clears it). Null when none or no fitments.
+     */
+    private function car(Request $request, array $m): ?array
+    {
+        if (empty($m['fitments'])) return null;
+        $key = 'markets.car.' . $m['link'];
+        if ($request->has('car')) {
+            $raw = trim((string) $request->query('car', ''));
+            $year = (int) $request->query('year', 0);
+            if ($raw === '' || !str_contains($raw, '|')) {
+                $request->session()->forget($key);
+                return null;
+            }
+            [$make, $model] = array_map('trim', explode('|', $raw, 2));
+            $request->session()->put($key, ['make' => Str::limit($make, 60, ''), 'model' => Str::limit($model, 80, ''),
+                'year' => $year >= 1950 && $year <= (int) date('Y') + 1 ? $year : null]);
+        }
+        $car = $request->session()->get($key);
+        if (!$car || empty($car['make']) || empty($car['model'])) return null;
+        $car['label'] = $car['make'] . ' ' . $car['model'] . ($car['year'] ? ' ' . $car['year'] : '');
+        $car['value'] = $car['make'] . '|' . $car['model'];
+
+        return $car;
+    }
+
+    /** only the parts listed for the car (and its year) */
+    private function fits($qb, ?array $car)
+    {
+        if (!$car) return $qb;
+
+        return $qb->whereExists(fn ($x) => $x->selectRaw('1')->from('product_fitments as f')->whereColumn('f.product_id', 'p.id')
+            ->where('f.make', $car['make'])->where('f.model', $car['model'])
+            ->when($car['year'], fn ($w) => $w->where(fn ($y) => $y->whereNull('f.year_from')->orWhere('f.year_from', '<=', $car['year']))
+                ->where(fn ($y) => $y->whereNull('f.year_to')->orWhere('f.year_to', '>=', $car['year']))));
+    }
+
+    /** make => [models] that open shops list parts for (the "Shop by car" picker) */
+    private function cars(array $m): Collection
+    {
+        if (empty($m['fitments'])) return collect();
+
+        return rescue(fn () => $this->visible($m)->join('product_fitments as f', 'f.product_id', '=', 'p.id')
+            ->select('f.make', 'f.model')->distinct()->orderBy('f.make')->orderBy('f.model')->get()
+            ->groupBy('make')->map(fn ($g) => $g->pluck('model')->values()), collect(), false);
     }
 
     /** active products of open shops (optionally one shop) */

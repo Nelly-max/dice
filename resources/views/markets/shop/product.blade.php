@@ -1,7 +1,7 @@
 @extends('markets.layouts.app')
 
 {{-- One product / dish (MarketFrontController@product, /{link}/p/{token}): photos, options with prices,
-     bulk prices, add-ons, specs, the shop and how to order. --}}
+     bulk prices, add-ons, specs, the cars a part fits (Auto Parts), the shop and how to order. --}}
 
 @section('title', $p->name)
 
@@ -40,6 +40,15 @@
             <p class="mk-note">This {{ $m['item'] }} isn't available right now.</p>
         @endunless
 
+        @if (!empty($m['fitments']))
+            @if ($car && $fits->isNotEmpty())
+                <p @class(['mk-fitcheck', 'is-ok' => $fitsCar])><i class="fa-solid {{ $fitsCar ? 'fa-circle-check' : 'fa-circle-exclamation' }}" aria-hidden="true"></i>
+                    {{ $fitsCar ? 'Fits your ' . $car['label'] : 'Not listed for your ' . $car['label'] . '. Check with the shop.' }}</p>
+            @elseif ($fits->isEmpty())
+                <p class="mk-fitcheck"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Fits many cars. Tell the shop your car to be sure.</p>
+            @endif
+        @endif
+
         @if ($options->count())
             <h3>{{ $options->count() > 1 ? 'Choose' : 'Price' }}</h3>
             <div class="mk-options">
@@ -68,6 +77,19 @@
         @endif
 
         @if ($p->description)<p class="mk-desc">{{ $p->description }}</p>@endif
+
+        @if ($fits->isNotEmpty())
+            <h3>Fits these cars</h3>
+            <table class="mk-specs mk-fits">
+                @foreach ($fits as $f)
+                    @php $yrs = $f->year_from && $f->year_to ? ($f->year_from == $f->year_to ? $f->year_from : $f->year_from . '–' . $f->year_to) : ($f->year_from ? $f->year_from . '–on' : ($f->year_to ? 'to ' . $f->year_to : 'All years')); @endphp
+                    <tr @class(['is-mine' => $car && $car['make'] === $f->make && $car['model'] === $f->model])>
+                        <td><a href="{{ route('markets.home', [$link, 'car' => $f->make . '|' . $f->model]) }}">{{ $f->make }} {{ $f->model }}</a></td>
+                        <td>{{ $yrs }}@if ($f->engine) · {{ $f->engine }}@endif @if ($f->note)<small>{{ $f->note }}</small>@endif</td>
+                    </tr>
+                @endforeach
+            </table>
+        @endif
 
         @foreach ($specs as $group => $list)
             <h3>{{ $group }}</h3>

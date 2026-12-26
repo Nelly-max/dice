@@ -56,3 +56,14 @@ document.addEventListener('click', async (e) => {
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true }); else init();
 document.addEventListener('softNavigationLoaded', init);
+
+// Shop by car: "Change car" shows the picker again
+document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-mk-toggle]');
+    if (!t) return;
+    const box = document.getElementById(t.dataset.mkToggle);
+    if (!box) return;
+    e.preventDefault();
+    box.classList.toggle('is-open');
+    if (box.classList.contains('is-open')) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});

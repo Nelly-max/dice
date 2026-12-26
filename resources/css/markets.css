@@ -1,9 +1,14 @@
 /* ==========================================================================
    The new markets' public pages (resources/views/markets/*)
    Foods, Furniture, Builders Point, Electricals, Kitchenware, Electronics, Phones,
-   Computers, Car Hire, Heavy Machines. Colour per market: body[data-subdivision].
+   Computers, Auto Parts, Car Hire, Heavy Machines. Colour per market: body[data-subdivision].
    ========================================================================== */
 
+body[data-subdivision="autoparts"] {
+    --accent: #3f3f46; --accent-strong: #27272a; --accent-tint: color-mix(in srgb, #3f3f46 10%, #fff); --accent-line: color-mix(in srgb, #3f3f46 35%, #fff);
+    --on-accent: #ffffff; --primary: var(--accent); --hold: var(--accent); --best-color: var(--accent); --line-strong: #3f3f46;
+}
+body[data-subdivision="autoparts"].dark-mode { --accent: color-mix(in srgb, #3f3f46 75%, #fff); --accent-tint: color-mix(in srgb, #3f3f46 18%, #111); --on-accent: #111; }
 body[data-subdivision="carhire"] {
     --accent: #475569; --accent-strong: #334155; --accent-tint: color-mix(in srgb, #475569 10%, #fff); --accent-line: color-mix(in srgb, #475569 35%, #fff);
     --on-accent: #ffffff; --primary: var(--accent); --hold: var(--accent); --best-color: var(--accent); --line-strong: #475569;
@@ -199,4 +204,32 @@ body[data-subdivision="computers"].dark-mode { --accent: color-mix(in srgb, #036
     .mk-hero-icon { display: none; }
     .mk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .mk-shopcard { flex-direction: column; align-items: flex-start; }
+}
+
+/* shop by car (Auto Parts) */
+.mk-car { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 16px; padding: 16px 18px; border-radius: 18px;
+    background: var(--surface, #fff); border: 1px solid var(--line, #e5e7eb); }
+.mk-car.is-hidden { display: none; }
+.mk-car.is-hidden:target, .mk-car.is-hidden.is-open { display: flex; }
+.mk-car.is-pick { flex-direction: column; align-items: stretch; border: 2px solid var(--accent-line); }
+.mk-car.is-set { background: var(--accent-tint); border-color: var(--accent-line); }
+.mk-car.is-set > div { flex: 1; display: grid; }
+.mk-car small { color: var(--ink-soft, #6c7487); font-size: .82rem; }
+.mk-car b { font-size: 1.05rem; }
+.mk-car-head { display: flex; gap: 12px; align-items: center; }
+.mk-car-head > div { display: grid; }
+.mk-car-icon { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-size: 1.3rem; }
+.mk-car-form { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(120px, 1fr) auto; gap: 10px; align-items: end; }
+.mk-car-form label { display: grid; gap: 4px; font-size: .8rem; font-weight: 700; color: var(--ink-soft, #6c7487); }
+.mk-car-form select { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line, #e5e7eb); background: var(--surface, #fff); font: inherit; color: var(--ink, #1d2330); }
+.mk-car-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mk-for { color: var(--accent); font-size: .85em; font-weight: 700; margin-left: 4px; }
+.mk-fitcheck { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-radius: 12px; background: #fff7e6; color: #8a5300; font-weight: 700; }
+.mk-fitcheck.is-ok { background: #e5f6ea; color: #1b7a3a; }
+.mk-fits td:first-child a { color: inherit; font-weight: 700; }
+.mk-fits small { display: block; color: var(--ink-soft, #6c7487); font-weight: 600; }
+.mk-fits tr.is-mine td { background: #e5f6ea; }
+@media (max-width: 640px) {
+    .mk-car-form { grid-template-columns: 1fr 1fr; }
+    .mk-car-form label:first-child, .mk-car-form .mk-btn { grid-column: 1 / -1; }
 }

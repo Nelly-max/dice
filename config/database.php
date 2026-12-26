@@ -431,6 +431,21 @@ return [
             'engine' => null,
         ],
 
+        'autoparts' => [
+            'driver' => 'mysql',
+            'host' => env('AUTOPARTS_DB_HOST', '127.0.0.1'),
+            'port' => env('AUTOPARTS_DB_PORT', '3306'),
+            'database' => env('AUTOPARTS_DB_DATABASE', 'auto_parts'),
+            'username' => env('AUTOPARTS_DB_USERNAME', 'root'),
+            'password' => env('AUTOPARTS_DB_PASSWORD', ''),
+            'unix_socket' => env('DB_SOCKET', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => true,
+            'engine' => null,
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
