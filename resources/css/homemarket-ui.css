@@ -2622,3 +2622,10 @@ body[data-subdivision] .hm-categories { border-bottom: 0; }
     body[data-subdivision] .hm-header .hm-deliver,
     body[data-subdivision] .hm-header .hm-categories { transition: none; }
 }
+
+/* Slider dots in every shop (Home Market, Liquor Hub, Glam Room, Farm Market, Cooking Gas,
+   Water…), the same as the main home page and the app: on the picture near its bottom edge,
+   close together, the current one a short white pill. (reused.css gives each dot margin: 1em.) */
+body[data-subdivision] .slider .dots { position: absolute; top: auto; bottom: .55rem; left: 0; right: 0; width: auto; gap: .3rem; align-items: center; margin: 0; padding: 0; }
+body[data-subdivision] .slider .dots li { width: .38rem; height: .38rem; margin: 0; border-radius: 999px; background: rgba(255, 255, 255, .6); transform: none; }
+body[data-subdivision] .slider .dots li.active { width: 1rem; height: .38rem; background: #fff; transform: none; }

@@ -1251,3 +1251,8 @@ body.sm-home .ah-hero { height: auto; aspect-ratio: 2.6 / 1; max-height: 18rem; 
 body.sm-home .ah-hero .list, body.sm-home .ah-hero .item { height: 100%; }
 @media (min-width: 600px) { body.sm-home .ah-hero { aspect-ratio: 3.2 / 1; } }
 @media (min-width: 1200px) { body.sm-home .ah-hero { aspect-ratio: 4 / 1; } }
+
+/* Home slider dots: on the picture, near its bottom edge, close together; the current one a pill. */
+body.sm-home .ah-hero .dots { position: absolute; top: auto; bottom: .55rem; left: 0; right: 0; width: auto; gap: .3rem; transform: none; }
+body.sm-home .ah-hero .dots li { width: .38rem; height: .38rem; margin: 0; background: rgba(255, 255, 255, .6); }
+body.sm-home .ah-hero .dots li.active { width: 1rem; background: #fff; }
