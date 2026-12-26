@@ -2629,3 +2629,11 @@ body[data-subdivision] .hm-categories { border-bottom: 0; }
 body[data-subdivision] .slider .dots { position: absolute; top: auto; bottom: .55rem; left: 0; right: 0; width: auto; gap: .3rem; align-items: center; margin: 0; padding: 0; }
 body[data-subdivision] .slider .dots li { width: .38rem; height: .38rem; margin: 0; border-radius: 999px; background: rgba(255, 255, 255, .6); transform: none; }
 body[data-subdivision] .slider .dots li.active { width: 1rem; height: .38rem; background: #fff; transform: none; }
+
+/* Shop home sliders: the app's shape (lib/layout.js heroRatio), the same as the main home page:
+   2.6 : 1 on phones, 3.2 : 1 on tablets, 4 : 1 on computers, never taller than 18rem. */
+body[data-subdivision] .slider { height: auto; aspect-ratio: 2.6 / 1; max-height: 18rem; }
+body[data-subdivision] .slider .list, body[data-subdivision] .slider .list .item { height: 100%; }
+body[data-subdivision] .slider .list .item img { width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 600px) { body[data-subdivision] .slider { aspect-ratio: 3.2 / 1; } }
+@media (min-width: 1200px) { body[data-subdivision] .slider { aspect-ratio: 4 / 1; } }
